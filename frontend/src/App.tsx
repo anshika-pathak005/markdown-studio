@@ -13,6 +13,8 @@ import { CreateFolderDialog } from './components/dialogs/CreateFolderDialog';
 import { RenameDialog } from './components/dialogs/RenameDialog';
 import { ConfirmDialog } from './components/dialogs/ConfirmDialog';
 import { SearchDialog } from './components/dialogs/SearchDialog';
+import { TitleBar } from './components/layout/TitleBar';
+import { GlobalTooltip } from './components/common/Tooltip';
 import type { RecentWorkspace, RecentFile, FileItem, DocumentData, BreadcrumbItem, CategoryInfo } from './types';
 
 export default function App() {
@@ -282,6 +284,18 @@ export default function App() {
 
   return (
     <div className="flex flex-col h-screen w-screen overflow-hidden bg-github-bg text-github-text">
+      {/* Modern Custom Window TitleBar (Frameless) */}
+      <TitleBar
+        title="Markdown Studio"
+        subtitle={
+          state.view === 'editor' && state.document
+            ? state.document.name
+            : state.workspace
+            ? state.workspace.display_name
+            : undefined
+        }
+      />
+
       {/* Dynamic Views */}
       {state.view === 'welcome' && (
         <WelcomePage
@@ -507,6 +521,9 @@ export default function App() {
         onClose={() => setSearchDialogOpen(false)}
         onOpenFile={handleOpenFile}
       />
+
+      {/* Custom Theme-Matching Tooltips */}
+      <GlobalTooltip />
 
       {/* Toast notifications */}
       <ToastContainer toasts={state.toasts} onDismiss={dismissToast} />

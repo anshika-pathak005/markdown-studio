@@ -33,6 +33,8 @@ def main():
         min_size=(900, 600),
         background_color="#0D1117",
         maximized=True,
+        frameless=True,
+        easy_drag=False,
     )
 
     # Connect window handle to bridge for dialogs

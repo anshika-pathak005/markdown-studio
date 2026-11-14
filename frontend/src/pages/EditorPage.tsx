@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ArrowLeft,
   Edit3,
@@ -22,6 +22,7 @@ import { Breadcrumb } from '../components/layout/Breadcrumb';
 import { MarkdownPreview } from '../components/preview/MarkdownPreview';
 import { MarkdownEditor } from '../components/editor/MarkdownEditor';
 import { EditorToolbar } from '../components/editor/EditorToolbar';
+import { PageScroller } from '../components/editor/PageScroller';
 import { useEditor } from '../hooks/useEditor';
 
 interface EditorPageProps {
@@ -66,7 +67,11 @@ export function EditorPage({
   const [saving, setSaving] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
 
-  // If newly created file, default to editing mode
+  // References to active content containers for accurate 70% viewport scrolling
+  const previewContainerRef = useRef<HTMLDivElement>(null);
+  const codeTextareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Automatically start in writable Edit Mode for new files and focus cursor
   useEffect(() => {
     if (document.is_new) {
       startEditing();
@@ -82,6 +87,36 @@ export function EditorPage({
     }
   };
 
+  // Get currently active scrollable content container based on mode
+  const getActiveScrollContainer = (): HTMLElement | null => {
+    if (mode === 'preview') {
+      return previewContainerRef.current;
+    }
+    if (mode === 'code') {
+      return codeTextareaRef.current;
+    }
+    if (mode === 'editing') {
+      return textareaRef.current;
+    }
+    return null;
+  };
+
+  // Page Scroller: Scroll down by 70% of active container visible height
+  const handleScrollDown = () => {
+    const container = getActiveScrollContainer();
+    if (!container) return;
+    const delta = container.clientHeight * 0.7;
+    container.scrollBy({ top: delta, behavior: 'smooth' });
+  };
+
+  // Page Scroller: Scroll up by 70% of active container visible height
+  const handleScrollUp = () => {
+    const container = getActiveScrollContainer();
+    if (!container) return;
+    const delta = container.clientHeight * 0.7;
+    container.scrollBy({ top: -delta, behavior: 'smooth' });
+  };
+
   return (
     <div className="flex-1 flex h-full overflow-hidden bg-github-bg select-none">
       {/* Collapsible Left Explorer Sidebar */}
@@ -93,7 +128,7 @@ export function EditorPage({
           <button
             onClick={onNewFile}
             className="p-1 text-github-secondaryText hover:text-github-text hover:bg-github-secondary rounded transition-colors"
-            title="New File"
+            data-tooltip="New File"
           >
             <FilePlus size={14} />
           </button>
@@ -137,9 +172,9 @@ export function EditorPage({
             <button
               onClick={onGoBack}
               className="p-1.5 text-github-secondaryText hover:text-github-text hover:bg-github-secondary rounded-md border border-transparent hover:border-github-border transition-colors flex items-center justify-center cursor-pointer"
-              title="Back"
+              data-tooltip="Back"
             >
-              <ArrowLeft size={14} />
+              <ArrowLeft size={15} />
             </button>
             <Breadcrumb items={breadcrumbs} onNavigate={onNavigateBreadcrumb} />
           </div>
@@ -161,7 +196,7 @@ export function EditorPage({
               <>
                 <button
                   onClick={startEditing}
-                  className="flex items-center gap-1.5 bg-github-green hover:bg-github-greenHover text-white text-xs font-medium px-3 py-1.5 rounded-md transition-colors"
+                  className="flex items-center gap-1.5 bg-github-green hover:bg-github-greenHover text-white text-xs font-medium px-3 py-1.5 rounded-md transition-colors cursor-pointer"
                 >
                   <Edit3 size={13} />
                   <span>Edit</span>
@@ -170,8 +205,8 @@ export function EditorPage({
                 <div className="relative">
                   <button
                     onClick={() => setShowExportMenu(!showExportMenu)}
-                    className="p-1.5 text-github-secondaryText hover:text-github-text hover:bg-github-secondary rounded transition-colors"
-                    title="Export file"
+                    className="p-1.5 text-github-secondaryText hover:text-github-text hover:bg-github-secondary rounded transition-colors cursor-pointer"
+                    data-tooltip="Export file"
                   >
                     <Download size={15} />
                   </button>
@@ -183,7 +218,7 @@ export function EditorPage({
                           onExport('html');
                           setShowExportMenu(false);
                         }}
-                        className="w-full text-left px-3 py-1.5 text-xs text-github-text hover:bg-github-secondary"
+                        className="w-full text-left px-3 py-1.5 text-xs text-github-text hover:bg-github-secondary cursor-pointer"
                       >
                         Export as HTML
                       </button>
@@ -192,7 +227,7 @@ export function EditorPage({
                           onExport('pdf');
                           setShowExportMenu(false);
                         }}
-                        className="w-full text-left px-3 py-1.5 text-xs text-github-text hover:bg-github-secondary"
+                        className="w-full text-left px-3 py-1.5 text-xs text-github-text hover:bg-github-secondary cursor-pointer"
                       >
                         Export as PDF
                       </button>
@@ -211,7 +246,7 @@ export function EditorPage({
               <div className="flex items-center bg-[#161B22] p-0.5 rounded-md border border-github-border">
                 <button
                   onClick={() => switchTab('preview')}
-                  className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs transition-colors ${
+                  className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs transition-colors cursor-pointer ${
                     mode === 'preview'
                       ? 'bg-[#21262D] text-github-text font-medium shadow-sm'
                       : 'text-github-secondaryText hover:text-github-text'
@@ -222,7 +257,7 @@ export function EditorPage({
                 </button>
                 <button
                   onClick={() => switchTab('code')}
-                  className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs transition-colors ${
+                  className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs transition-colors cursor-pointer ${
                     mode === 'code'
                       ? 'bg-[#21262D] text-github-text font-medium shadow-sm'
                       : 'text-github-secondaryText hover:text-github-text'
@@ -247,7 +282,12 @@ export function EditorPage({
 
         {/* Central Viewport / Editor / Preview */}
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden relative">
-          {mode === 'preview' && <MarkdownPreview content={document.content} />}
+          {mode === 'preview' && (
+            <MarkdownPreview
+              content={document.content}
+              containerRef={previewContainerRef}
+            />
+          )}
 
           {mode === 'code' && (
             <MarkdownEditor
@@ -255,6 +295,7 @@ export function EditorPage({
               onChange={() => {}}
               settings={settings}
               readOnly={true}
+              textareaRef={codeTextareaRef}
             />
           )}
 
@@ -267,6 +308,9 @@ export function EditorPage({
               readOnly={false}
             />
           )}
+
+          {/* Floating Page Scroller: Visible in all 3 modes while Markdown file is open */}
+          <PageScroller onScrollUp={handleScrollUp} onScrollDown={handleScrollDown} />
         </div>
 
         {/* Bottom Bar: Action bar during edit OR Status bar during view */}
@@ -274,14 +318,14 @@ export function EditorPage({
           <div className="px-6 py-3 border-t border-github-border flex items-center justify-end gap-2 bg-[#161B22]">
             <button
               onClick={cancelEditing}
-              className="px-4 py-1.5 text-xs text-github-text hover:bg-github-secondary rounded-md border border-github-border transition-colors"
+              className="px-4 py-1.5 text-xs text-github-text hover:bg-github-secondary rounded-md border border-github-border transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               onClick={handleSave}
               disabled={saving}
-              className="flex items-center gap-1.5 bg-github-green hover:bg-github-greenHover text-white text-xs font-medium px-4 py-1.5 rounded-md transition-colors"
+              className="flex items-center gap-1.5 bg-github-green hover:bg-github-greenHover text-white text-xs font-medium px-4 py-1.5 rounded-md transition-colors cursor-pointer"
             >
               <Save size={13} />
               <span>{saving ? 'Saving...' : 'Save Changes'}</span>

@@ -36,7 +36,7 @@ export function CreateFileDialog({
     try {
       const res = await PythonApi.createFile(fileName, currentFolderPath, template);
       if (res.success && res.document) {
-        onCreated(res.document, res.breadcrumbs || []);
+        onCreated({ ...res.document, is_new: true }, res.breadcrumbs || []);
         setName('');
         onClose();
       } else {

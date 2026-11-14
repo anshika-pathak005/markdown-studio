@@ -61,6 +61,10 @@ declare global {
         export_document: (path: string, format: string) => Promise<{ success: boolean; error?: string; out_path?: string }>;
         get_settings: () => Promise<SettingsData>;
         save_settings: (settings: Partial<SettingsData>) => Promise<boolean>;
+        minimize_window?: () => Promise<boolean>;
+        toggle_maximize_window?: () => Promise<boolean>;
+        close_window?: () => Promise<boolean>;
+        start_drag?: () => Promise<void>;
       };
     };
   }
@@ -313,5 +317,35 @@ export const PythonApi = {
       return await window.pywebview.api.save_settings(settings);
     }
     return true;
+  },
+
+  async minimizeWindow() {
+    await waitForPywebview();
+    if (window.pywebview?.api?.minimize_window) {
+      return await window.pywebview.api.minimize_window();
+    }
+    return false;
+  },
+
+  async toggleMaximizeWindow() {
+    await waitForPywebview();
+    if (window.pywebview?.api?.toggle_maximize_window) {
+      return await window.pywebview.api.toggle_maximize_window();
+    }
+    return false;
+  },
+
+  async closeWindow() {
+    await waitForPywebview();
+    if (window.pywebview?.api?.close_window) {
+      return await window.pywebview.api.close_window();
+    }
+    return false;
+  },
+
+  startDrag() {
+    if (window.pywebview?.api?.start_drag) {
+      window.pywebview.api.start_drag();
+    }
   },
 };

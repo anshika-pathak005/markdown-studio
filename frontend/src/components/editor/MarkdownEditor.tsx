@@ -1,4 +1,5 @@
-import { SettingsData } from '../../types';
+import React, { useRef } from 'react';
+import type { SettingsData } from '../../types';
 
 interface MarkdownEditorProps {
   content: string;
@@ -15,7 +16,21 @@ export function MarkdownEditor({
   textareaRef,
   readOnly = false,
 }: MarkdownEditorProps) {
-  const lines = content.split('\n');
+  const localTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const activeTextareaRef = textareaRef || localTextareaRef;
+  const lineNumbersRef = useRef<HTMLDivElement>(null);
+
+  // Dynamic line count updated on every keystroke
+  const lineCount = Math.max(1, content.split('\n').length);
+  const fontSize = settings.font_size || 14;
+  const lineHeightPx = fontSize * 1.6;
+
+  // Perfectly synchronized scrolling between line numbers and editor content
+  const handleScroll = (e: React.UIEvent<HTMLTextAreaElement>) => {
+    if (lineNumbersRef.current) {
+      lineNumbersRef.current.scrollTop = e.currentTarget.scrollTop;
+    }
+  };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Tab') {
@@ -23,7 +38,7 @@ export function MarkdownEditor({
       const ta = e.currentTarget;
       const start = ta.selectionStart;
       const end = ta.selectionEnd;
-      const spaces = ' '.repeat(settings.tab_size);
+      const spaces = ' '.repeat(settings.tab_size || 4);
       const newContent = content.slice(0, start) + spaces + content.slice(end);
       onChange(newContent);
       requestAnimationFrame(() => {
@@ -33,26 +48,60 @@ export function MarkdownEditor({
   };
 
   return (
-    <div className="editor-container flex-1 overflow-hidden" style={{ fontFamily: settings.font_family, fontSize: settings.font_size }}>
+    <div
+      className="editor-container flex-1 flex h-full overflow-hidden relative bg-github-bg"
+      style={{
+        fontFamily: settings.font_family || 'ui-monospace, SFMono-Regular, "SF Mono", Consolas, monospace',
+        fontSize: `${fontSize}px`,
+        lineHeight: 1.6,
+      }}
+    >
       {settings.line_numbers && (
-        <div className="line-numbers" aria-hidden="true">
-          {lines.map((_, i) => (
-            <div key={i}>{i + 1}</div>
+        <div
+          ref={lineNumbersRef}
+          className="line-numbers select-none overflow-hidden text-right border-r border-[#21262D] text-[#6E7681] flex-shrink-0"
+          style={{
+            width: `${Math.max(46, String(lineCount).length * 10 + 26)}px`,
+            paddingTop: '14px',
+            paddingBottom: '14px',
+            paddingRight: '12px',
+            paddingLeft: '6px',
+            fontSize: 'inherit',
+            lineHeight: `${lineHeightPx}px`,
+            fontFamily: 'inherit',
+          }}
+          aria-hidden="true"
+        >
+          {Array.from({ length: lineCount }, (_, i) => (
+            <div
+              key={i + 1}
+              style={{
+                height: `${lineHeightPx}px`,
+                lineHeight: `${lineHeightPx}px`,
+              }}
+            >
+              {i + 1}
+            </div>
           ))}
         </div>
       )}
       <textarea
-        ref={textareaRef}
-        className="editor-textarea"
+        ref={activeTextareaRef as any}
+        className="editor-textarea flex-1 h-full bg-transparent border-none outline-none text-[#E6EDF3] resize-none overflow-auto"
         value={content}
-        onChange={e => onChange(e.target.value)}
+        onChange={(e) => onChange(e.target.value)}
+        onScroll={handleScroll}
         onKeyDown={handleKeyDown}
         readOnly={readOnly}
         spellCheck={false}
         wrap={settings.word_wrap ? 'soft' : 'off'}
         style={{
-          fontFamily: settings.font_family,
-          fontSize: settings.font_size,
+          padding: '14px 16px',
+          fontSize: 'inherit',
+          lineHeight: `${lineHeightPx}px`,
+          fontFamily: 'inherit',
+          tabSize: settings.tab_size || 4,
+          whiteSpace: settings.word_wrap ? 'pre-wrap' : 'pre',
         }}
       />
     </div>

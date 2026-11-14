@@ -290,12 +290,19 @@ class ApiBridge:
             # Open file immediately
             _, _, doc = self._file_service.open_file(file_path)
             doc_data = self._serialize_document(doc) if doc else None
+            if doc_data:
+                doc_data["is_new"] = True
+
+            # Sidebar parent folder tree items
+            parent_items = self._folder_service.list_contents(file_path.parent)
+            serialized_sidebar = [self._serialize_file_item(it) for it in parent_items]
 
             return {
                 "success": True,
                 "path": str(file_path.resolve()),
                 "document": doc_data,
                 "breadcrumbs": self._compute_breadcrumbs(file_path),
+                "sidebar_items": serialized_sidebar,
             }
         except Exception as e:
             logger.error(f"create_file error: {e}", exc_info=True)
@@ -649,3 +656,77 @@ class ApiBridge:
         if tpl_path.exists():
             return tpl_path.read_text(encoding="utf-8")
         return ""
+
+    # ------------------------------------------------------------------
+    # Window Controls (Frameless Title Bar)
+    # ------------------------------------------------------------------
+
+    def minimize_window(self) -> bool:
+        """Minimize the desktop application window."""
+        if self._window:
+            try:
+                self._window.minimize()
+                return True
+            except Exception as e:
+                logger.error(f"minimize_window error: {e}")
+        return False
+
+    def toggle_maximize_window(self) -> bool:
+        """Toggle maximize/restore for the desktop application window."""
+        if self._window:
+            try:
+                is_max = False
+                try:
+                    if hasattr(self._window, "native") and self._window.native:
+                        is_max = (int(self._window.native.WindowState) == 2)
+                except Exception:
+                    pass
+
+                if is_max:
+                    self._window.restore()
+                else:
+                    self._window.maximize()
+                return True
+            except Exception as e:
+                try:
+                    self._window.restore()
+                except Exception:
+                    try:
+                        self._window.maximize()
+                    except Exception:
+                        pass
+                logger.error(f"toggle_maximize_window error: {e}")
+        return False
+
+    def close_window(self) -> bool:
+        """Close and exit the desktop application."""
+        if self._window:
+            try:
+                self._window.destroy()
+                return True
+            except Exception as e:
+                logger.error(f"close_window error: {e}")
+        return False
+
+    def start_drag(self) -> None:
+        """Initiate native OS window dragging on mouse down."""
+        if not self._window:
+            return
+        try:
+            import ctypes
+            hwnd = 0
+            try:
+                if hasattr(self._window, "native") and self._window.native:
+                    hwnd = int(self._window.native.Handle.ToInt64())
+            except Exception:
+                pass
+            if not hwnd:
+                hwnd = ctypes.windll.user32.GetForegroundWindow()
+            if hwnd:
+                WM_NCLBUTTONDOWN = 0xA1
+                HTCAPTION = 0x2
+                ctypes.windll.user32.ReleaseCapture()
+                ctypes.windll.user32.SendMessageW(hwnd, WM_NCLBUTTONDOWN, HTCAPTION, 0)
+        except Exception as e:
+            logger.debug(f"start_drag error: {e}")
+

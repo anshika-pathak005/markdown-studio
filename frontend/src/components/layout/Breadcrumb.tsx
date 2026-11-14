@@ -9,29 +9,31 @@ interface BreadcrumbProps {
 
 export function Breadcrumb({ items, onNavigate, onBack }: BreadcrumbProps) {
   return (
-    <div className="flex items-center gap-1.5 text-xs text-github-secondaryText min-w-0">
+    <div className="flex items-center gap-2 text-sm text-github-secondaryText min-w-0 select-none">
       {onBack && (
         <button
           onClick={onBack}
-          className="p-1.5 -ml-1 text-github-secondaryText hover:text-github-text hover:bg-github-secondary rounded-md border border-transparent hover:border-github-border transition-colors flex items-center justify-center cursor-pointer mr-1"
-          title="Go back"
+          className="p-1.5 -ml-1 text-github-secondaryText hover:text-github-text hover:bg-github-secondary rounded-md border border-transparent hover:border-github-border transition-colors flex items-center justify-center cursor-pointer mr-0.5"
+          data-tooltip="Go back"
           aria-label="Go back"
         >
-          <ArrowLeft size={14} />
+          <ArrowLeft size={15} />
         </button>
       )}
       {items.map((item, i) => (
-        <span key={item.path} className="flex items-center gap-1.5 min-w-0">
-          {i > 0 && <ChevronRight size={13} className="flex-shrink-0 text-github-muted" />}
+        <span key={item.path} className="flex items-center gap-2 min-w-0">
+          {i > 0 && <ChevronRight size={14} className="flex-shrink-0 text-github-muted/80" />}
           {i < items.length - 1 ? (
             <button
               onClick={() => onNavigate(item.path)}
-              className="hover:text-github-text hover:underline transition-colors truncate max-w-[140px] font-medium cursor-pointer"
+              className="text-sm font-medium text-github-secondaryText hover:text-github-blue hover:underline transition-colors truncate max-w-[200px] cursor-pointer"
             >
               {item.name}
             </button>
           ) : (
-            <span className="text-github-text font-semibold truncate max-w-[200px]">{item.name}</span>
+            <span className="text-sm font-semibold text-github-text truncate max-w-[280px]">
+              {item.name}
+            </span>
           )}
         </span>
       ))}

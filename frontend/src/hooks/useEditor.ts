@@ -1,18 +1,47 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { DocumentData } from '../types';
 
 export type EditorMode = 'preview' | 'code' | 'editing';
 
 export function useEditor(document: DocumentData | null) {
-  const [mode, setMode] = useState<EditorMode>('preview');
-  const [editContent, setEditContent] = useState('');
+  const [mode, setMode] = useState<EditorMode>(document?.is_new ? 'editing' : 'preview');
+  const [editContent, setEditContent] = useState(document?.content ?? '');
   const [isModified, setIsModified] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // When document loads or changes
+  useEffect(() => {
+    if (document) {
+      if (document.is_new) {
+        setMode('editing');
+        setEditContent(document.content);
+        setIsModified(false);
+        // Focus textarea immediately so user can type right away
+        const timer = setTimeout(() => {
+          if (textareaRef.current) {
+            textareaRef.current.focus();
+            const len = document.content.length;
+            textareaRef.current.setSelectionRange(len, len);
+          }
+        }, 60);
+        return () => clearTimeout(timer);
+      } else {
+        setMode('preview');
+        setEditContent(document.content);
+        setIsModified(false);
+      }
+    }
+  }, [document?.path, document?.is_new]);
 
   const startEditing = useCallback(() => {
     setEditContent(document?.content ?? '');
     setMode('editing');
     setIsModified(false);
+    setTimeout(() => {
+      if (textareaRef.current) {
+        textareaRef.current.focus();
+      }
+    }, 50);
   }, [document]);
 
   const cancelEditing = useCallback(() => {
@@ -27,7 +56,7 @@ export function useEditor(document: DocumentData | null) {
   }, [document]);
 
   const switchTab = useCallback((tab: 'preview' | 'code') => {
-    if (mode === 'editing') return; // in editing mode, Code is active tab, can toggle to preview
+    if (mode === 'editing') return;
     setMode(tab);
   }, [mode]);
 
@@ -41,7 +70,6 @@ export function useEditor(document: DocumentData | null) {
       editContent.slice(0, start) + before + selected + after + editContent.slice(end);
     setEditContent(newContent);
     setIsModified(newContent !== (document?.content ?? ''));
-    // restore cursor
     requestAnimationFrame(() => {
       ta.focus();
       ta.setSelectionRange(start + before.length, start + before.length + selected.length);
@@ -60,10 +88,12 @@ export function useEditor(document: DocumentData | null) {
     image: () => insertAtCursor('![alt](', ')'),
     bulletList: () => insertAtCursor('- '),
     numberedList: () => insertAtCursor('1. '),
+    table: () =>
+      insertAtCursor(
+        '| Header 1 | Header 2 |\n|----------|----------|\n| Cell 1   | Cell 2   |\n'
+      ),
     quote: () => insertAtCursor('> '),
-    table: () => insertAtCursor('| Column 1 | Column 2 |\n|---|---|\n| Cell 1 | Cell 2 |\n'),
     hr: () => insertAtCursor('\n---\n'),
-    undo: () => { document?.content && setEditContent(document.content); setIsModified(false); },
   };
 
   return {
