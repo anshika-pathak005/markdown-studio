@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import Prism from 'prismjs';
@@ -18,83 +18,60 @@ interface MarkdownPreviewProps {
   containerRef?: React.RefObject<HTMLDivElement | null>;
 }
 
-function CodeBlock({ code, language }: { code: string; language: string }) {
+// Language alias mappings for Prism
+const langMap: Record<string, string> = {
+  js: 'javascript',
+  ts: 'typescript',
+  py: 'python',
+  sh: 'bash',
+  shell: 'bash',
+  zsh: 'bash',
+  html: 'markup',
+  xml: 'markup',
+  svg: 'markup',
+  md: 'markdown',
+};
+
+// Single clean Pre block with a floating copy button at the top-right corner
+function PreBlock({ children, ...props }: any) {
   const [copied, setCopied] = useState(false);
+  const preRef = useRef<HTMLPreElement>(null);
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(code);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  // Language mappings for Prism
-  const langMap: Record<string, string> = {
-    js: 'javascript',
-    ts: 'typescript',
-    py: 'python',
-    sh: 'bash',
-    shell: 'bash',
-    zsh: 'bash',
-    html: 'markup',
-    xml: 'markup',
-    svg: 'markup',
-    md: 'markdown',
-  };
-
-  const prismLang = langMap[language] || language;
-
-  let highlightedHtml = '';
-  if (prismLang && Prism.languages[prismLang]) {
-    try {
-      highlightedHtml = Prism.highlight(code, Prism.languages[prismLang], prismLang);
-    } catch {
-      highlightedHtml = '';
+    if (preRef.current) {
+      const text = preRef.current.innerText || '';
+      navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     }
-  }
-
-  const displayLang = language || 'code';
+  };
 
   return (
-    <div className="rounded-lg overflow-hidden border border-[#30363D] bg-[#161B22] my-4 shadow-sm group">
-      {/* Code Header Bar: Language Name + Copy Button (VS Code / ChatGPT Style) */}
-      <div className="flex items-center justify-between px-4 py-1.5 bg-[#1F242C] border-b border-[#30363D] text-xs text-[#8B949E]">
-        <span className="font-mono text-[11px] uppercase tracking-wider text-[#7D8590]">
-          {displayLang}
-        </span>
-        <button
-          onClick={handleCopy}
-          className="flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] text-[#C9D1D9] hover:text-white hover:bg-[#30363D] transition-colors cursor-pointer"
-          data-tooltip="Copy code"
-        >
-          {copied ? (
-            <>
-              <Check size={12} className="text-[#3FB950]" />
-              <span className="text-[#3FB950]">Copied!</span>
-            </>
-          ) : (
-            <>
-              <Copy size={12} />
-              <span>Copy</span>
-            </>
-          )}
-        </button>
-      </div>
-
-      {/* Highlighted Code Area */}
-      <div className="p-4 overflow-x-auto text-[13px] leading-relaxed font-mono">
-        {highlightedHtml ? (
-          <pre className="!bg-transparent !p-0 !m-0">
-            <code
-              className={`language-${prismLang}`}
-              dangerouslySetInnerHTML={{ __html: highlightedHtml }}
-            />
-          </pre>
+    <div className="relative group my-4">
+      {/* Floating Copy Button in top-right corner */}
+      <button
+        onClick={handleCopy}
+        className="absolute top-2.5 right-2.5 z-10 px-2 py-1 rounded bg-[#21262D]/90 hover:bg-[#30363D] text-[#8B949E] hover:text-[#E6EDF3] border border-[#30363D] text-[11px] opacity-0 group-hover:opacity-100 transition-all flex items-center gap-1 cursor-pointer shadow-md select-none"
+        data-tooltip="Copy code"
+        aria-label="Copy code"
+      >
+        {copied ? (
+          <>
+            <Check size={12} className="text-[#3FB950]" />
+            <span className="text-[#3FB950] font-medium">Copied!</span>
+          </>
         ) : (
-          <pre className="!bg-transparent !p-0 !m-0">
-            <code>{code}</code>
-          </pre>
+          <>
+            <Copy size={12} />
+            <span>Copy</span>
+          </>
         )}
-      </div>
+      </button>
+
+      {/* Normal single code box without extra header or nested box layers */}
+      <pre ref={preRef} className="!m-0" {...props}>
+        {children}
+      </pre>
     </div>
   );
 }
@@ -108,14 +85,33 @@ export function MarkdownPreview({ content, containerRef }: MarkdownPreviewProps)
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
+          pre: PreBlock,
           code({ node, inline, className, children, ...props }: any) {
             const match = /language-(\w+)/.exec(className || '');
             const language = match ? match[1].toLowerCase() : '';
             const codeString = String(children).replace(/\n$/, '');
 
-            if (!inline && (match || String(children).includes('\n'))) {
-              return <CodeBlock code={codeString} language={language} />;
+            const prismLang = langMap[language] || language;
+
+            if (!inline && prismLang && Prism.languages[prismLang]) {
+              try {
+                const highlighted = Prism.highlight(
+                  codeString,
+                  Prism.languages[prismLang],
+                  prismLang
+                );
+                return (
+                  <code
+                    className={className}
+                    dangerouslySetInnerHTML={{ __html: highlighted }}
+                    {...props}
+                  />
+                );
+              } catch {
+                // fallback to plain text if highlighting fails
+              }
             }
+
             return (
               <code className={className} {...props}>
                 {children}

@@ -672,31 +672,61 @@ class ApiBridge:
         return False
 
     def toggle_maximize_window(self) -> bool:
-        """Toggle maximize/restore for the desktop application window."""
-        if self._window:
-            try:
-                is_max = False
-                try:
-                    if hasattr(self._window, "native") and self._window.native:
-                        is_max = (int(self._window.native.WindowState) == 2)
-                except Exception:
-                    pass
+        """Toggle maximize/restore for the desktop application window without offset."""
+        if not self._window:
+            return False
+        try:
+            import ctypes
 
-                if is_max:
-                    self._window.restore()
-                else:
-                    self._window.maximize()
+            class RECT(ctypes.Structure):
+                _fields_ = [
+                    ('left', ctypes.c_long),
+                    ('top', ctypes.c_long),
+                    ('right', ctypes.c_long),
+                    ('bottom', ctypes.c_long),
+                ]
+
+            rect = RECT()
+            ctypes.windll.user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(rect), 0)
+            work_w = rect.right - rect.left
+            work_h = rect.bottom - rect.top
+
+            hwnd = 0
+            try:
+                if hasattr(self._window, "native") and self._window.native:
+                    hwnd = int(self._window.native.Handle.ToInt64())
+            except Exception:
+                pass
+            if not hwnd:
+                hwnd = ctypes.windll.user32.GetForegroundWindow()
+
+            if not hwnd:
+                self._window.maximize()
                 return True
-            except Exception as e:
-                try:
-                    self._window.restore()
-                except Exception:
-                    try:
-                        self._window.maximize()
-                    except Exception:
-                        pass
-                logger.error(f"toggle_maximize_window error: {e}")
-        return False
+
+            curr_rect = RECT()
+            ctypes.windll.user32.GetWindowRect(hwnd, ctypes.byref(curr_rect))
+            curr_w = curr_rect.right - curr_rect.left
+            curr_h = curr_rect.bottom - curr_rect.top
+
+            # If already at work area bounds, restore to 1200x800 centered
+            if abs(curr_w - work_w) <= 12 and abs(curr_h - work_h) <= 12 and abs(curr_rect.left - rect.left) <= 12:
+                restore_w = min(1200, work_w - 60)
+                restore_h = min(800, work_h - 60)
+                restore_x = rect.left + (work_w - restore_w) // 2
+                restore_y = rect.top + (work_h - restore_h) // 2
+                ctypes.windll.user32.SetWindowPos(hwnd, 0, restore_x, restore_y, restore_w, restore_h, 0x0004 | 0x0040 | 0x0020)
+            else:
+                # Maximize to full working area (rect.left, rect.top, work_w, work_h)
+                ctypes.windll.user32.SetWindowPos(hwnd, 0, rect.left, rect.top, work_w, work_h, 0x0004 | 0x0040 | 0x0020)
+            return True
+        except Exception as e:
+            logger.error(f"toggle_maximize_window error: {e}")
+            try:
+                self._window.maximize()
+                return True
+            except Exception:
+                return False
 
     def close_window(self) -> bool:
         """Close and exit the desktop application."""
