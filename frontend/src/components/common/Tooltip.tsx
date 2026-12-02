@@ -98,7 +98,7 @@ export function GlobalTooltip() {
       }`}
       style={{ left: `${tooltip.x}px`, top: `${tooltip.y}px` }}
     >
-      <div className="bg-[#1C2128] text-[#E6EDF3] border border-[#30363D] text-[11px] font-medium px-2 py-1 rounded-md shadow-xl whitespace-nowrap leading-tight">
+      <div className="bg-github-cardHover text-github-text border border-github-border text-[11px] font-medium px-2 py-1 rounded-md shadow-xl whitespace-nowrap leading-tight">
         {tooltip.text}
       </div>
     </div>

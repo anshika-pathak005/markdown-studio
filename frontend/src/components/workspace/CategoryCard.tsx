@@ -33,7 +33,7 @@ export function CategoryCard({ category, onClick, onRename, onDelete, onReveal }
         className="w-full text-left bg-github-card border border-github-border rounded-xl p-5 hover:bg-github-cardHover hover:border-github-blue/60 transition-all duration-150 cursor-pointer group shadow-sm flex flex-col justify-between min-h-[120px] relative"
       >
         <div className="flex items-start justify-between gap-3 mb-3">
-          <div className="w-10 h-10 rounded-lg bg-[#21262D] border border-github-border flex items-center justify-center text-github-blue group-hover:scale-105 transition-transform">
+          <div className="w-10 h-10 rounded-lg bg-github-secondary border border-github-border flex items-center justify-center text-github-blue group-hover:scale-105 transition-transform">
             <Folder size={20} className="text-github-blue" />
           </div>
 

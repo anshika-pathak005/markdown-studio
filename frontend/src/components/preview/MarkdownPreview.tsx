@@ -51,14 +51,14 @@ function PreBlock({ children, ...props }: any) {
       {/* Floating Copy Button in top-right corner */}
       <button
         onClick={handleCopy}
-        className="absolute top-2.5 right-2.5 z-10 px-2 py-1 rounded bg-[#21262D]/90 hover:bg-[#30363D] text-[#8B949E] hover:text-[#E6EDF3] border border-[#30363D] text-[11px] opacity-0 group-hover:opacity-100 transition-all flex items-center gap-1 cursor-pointer shadow-md select-none"
+        className="absolute top-2.5 right-2.5 z-10 px-2 py-1 rounded bg-github-secondary/90 hover:bg-github-border text-github-secondaryText hover:text-github-text border border-github-border text-[11px] opacity-0 group-hover:opacity-100 transition-all flex items-center gap-1 cursor-pointer shadow-md select-none"
         data-tooltip="Copy code"
         aria-label="Copy code"
       >
         {copied ? (
           <>
-            <Check size={12} className="text-[#3FB950]" />
-            <span className="text-[#3FB950] font-medium">Copied!</span>
+            <Check size={12} className="text-[#d4d3da]" />
+            <span className="text-[#d4d3da] font-medium">Copied!</span>
           </>
         ) : (
           <>

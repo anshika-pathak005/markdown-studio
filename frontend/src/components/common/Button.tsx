@@ -24,9 +24,9 @@ export function Button({
   };
 
   const variants: Record<string, string> = {
-    primary: 'bg-github-green text-white hover:bg-github-greenHover border border-github-green',
-    secondary: 'bg-github-secondary text-github-text hover:bg-[#2D333B] border border-github-border',
-    danger: 'bg-github-danger text-white hover:bg-[#b91c1c] border border-github-danger',
+    primary: 'bg-github-primaryButton hover:bg-github-primaryButtonHover text-github-primaryButtonText border border-github-primaryButton',
+    secondary: 'bg-github-secondary text-github-text hover:bg-github-hover border border-github-border',
+    danger: 'bg-github-danger text-white hover:bg-github-hover border border-github-danger',
     ghost: 'bg-transparent text-github-secondaryText hover:bg-github-secondary hover:text-github-text border border-transparent',
     outline: 'bg-transparent text-github-text hover:bg-github-secondary border border-github-border',
   };

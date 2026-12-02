@@ -92,7 +92,7 @@ export function CategoryPage({
           {/* New Markdown File */}
           <button
             onClick={onNewFile}
-            className="flex items-center gap-1.5 bg-github-green hover:bg-github-greenHover text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors shadow-sm cursor-pointer"
+            className="flex items-center gap-1.5 bg-github-primaryButton hover:bg-github-primaryButtonHover text-github-primaryButtonText text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors shadow-sm cursor-pointer"
             title="Create a new Markdown file in this folder"
           >
             <FilePlus size={14} />
@@ -102,7 +102,7 @@ export function CategoryPage({
           {/* New Subfolder */}
           <button
             onClick={onNewFolder}
-            className="flex items-center gap-1.5 bg-github-secondary hover:bg-[#2D333B] text-github-text border border-github-border text-xs font-medium px-3.5 py-2 rounded-lg transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 bg-github-secondary hover:bg-github-hover text-github-text border border-github-border text-xs font-medium px-3.5 py-2 rounded-lg transition-colors cursor-pointer"
             title="Create a new subfolder in this folder"
           >
             <FolderPlus size={14} className="text-github-secondaryText" />
@@ -117,14 +117,14 @@ export function CategoryPage({
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-github-muted" />
           <input
             type="text"
-            className="w-full bg-[#161B22] border border-github-border rounded-lg pl-9 pr-3 py-1.5 text-xs text-github-text placeholder-github-muted focus:outline-none focus:border-github-blue focus:ring-1 focus:ring-github-blue"
+            className="w-full bg-github-card border border-github-border rounded-lg pl-9 pr-3 py-1.5 text-xs text-github-text placeholder-github-muted focus:outline-none focus:border-github-blue focus:ring-1 focus:ring-github-blue"
             placeholder={`Filter in ${folderName}...`}
             value={filterText}
             onChange={(e) => setFilterText(e.target.value)}
           />
         </div>
 
-        <div className="flex items-center gap-1.5 bg-[#161B22] border border-github-border rounded-lg px-2.5 py-1">
+        <div className="flex items-center gap-1.5 bg-github-card border border-github-border rounded-lg px-2.5 py-1">
           <ArrowUpDown size={13} className="text-github-muted" />
           <select
             value={sortBy}
@@ -149,7 +149,7 @@ export function CategoryPage({
       {/* Items Container */}
       <div className="flex-1 overflow-y-auto divide-y divide-github-border/30">
         {filteredItems.length > 0 ? (
-          filteredItems.map((item) => (
+          [...subfolders, ...markdownFiles].map((item) => (
             <FileListItem
               key={item.path}
               item={item}

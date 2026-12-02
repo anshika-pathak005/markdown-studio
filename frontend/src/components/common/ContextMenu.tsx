@@ -54,7 +54,7 @@ export function ContextMenu({ items, position, onClose }: ContextMenuProps) {
           <button
             className={`w-full flex items-center gap-2 px-3 py-1.5 text-sm text-left transition-colors
               ${item.danger
-                ? 'text-github-danger hover:bg-red-900/20'
+                ? 'text-github-dangerText hover:bg-github-selected'
                 : 'text-github-text hover:bg-github-secondary'
               }`}
             onClick={() => { item.onClick(); onClose(); }}

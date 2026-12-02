@@ -59,7 +59,7 @@ export function MarkdownEditor({
       {settings.line_numbers && (
         <div
           ref={lineNumbersRef}
-          className="line-numbers select-none overflow-hidden text-right border-r border-[#21262D] text-[#6E7681] flex-shrink-0"
+          className="line-numbers select-none overflow-hidden text-right border-r border-github-secondary text-github-muted flex-shrink-0"
           style={{
             width: `${Math.max(46, String(lineCount).length * 10 + 26)}px`,
             paddingTop: '14px',
@@ -87,7 +87,7 @@ export function MarkdownEditor({
       )}
       <textarea
         ref={activeTextareaRef as any}
-        className="editor-textarea flex-1 h-full bg-transparent border-none outline-none text-[#E6EDF3] resize-none overflow-auto"
+        className="editor-textarea flex-1 h-full bg-transparent border-none outline-none text-github-text resize-none overflow-auto"
         value={content}
         onChange={(e) => onChange(e.target.value)}
         onScroll={handleScroll}

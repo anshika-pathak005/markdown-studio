@@ -87,7 +87,7 @@ export function CreateFileDialog({
             ))}
           </select>
         </div>
-        {error && <p className="text-github-danger text-xs">{error}</p>}
+        {error && <p className="text-github-dangerText text-xs">{error}</p>}
         <div className="flex justify-end gap-2 pt-1">
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
           <Button variant="primary" onClick={handleCreate} disabled={loading}>

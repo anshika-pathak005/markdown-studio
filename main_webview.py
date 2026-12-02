@@ -96,7 +96,7 @@ def main():
         width=1200,
         height=800,
         min_size=(900, 600),
-        background_color="#0D1117",
+        background_color="#141417",
         frameless=True,
         easy_drag=False,
     )

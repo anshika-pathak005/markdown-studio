@@ -83,7 +83,7 @@ export function SettingsPage({
         <button
           onClick={() => handleSubmit()}
           disabled={saving}
-          className="flex items-center gap-2 bg-github-green hover:bg-github-greenHover text-white text-xs font-semibold px-4 py-2 rounded-lg transition-all shadow-sm cursor-pointer disabled:opacity-50"
+          className="flex items-center gap-2 bg-github-primaryButton hover:bg-github-primaryButtonHover text-github-primaryButtonText text-xs font-semibold px-4 py-2 rounded-lg transition-all shadow-sm cursor-pointer disabled:opacity-50"
         >
           {isSaved ? <Check size={14} className="stroke-[3]" /> : <Save size={14} />}
           <span>{saving ? 'Saving...' : isSaved ? 'Changes Saved!' : 'Save Settings'}</span>
@@ -114,7 +114,7 @@ export function SettingsPage({
                 : 'text-github-secondaryText hover:text-github-text hover:bg-github-card'
             }`}
           >
-            <Type size={15} className="text-github-green" />
+            <Type size={15} className="text-github-successText" />
             <span>Editor & Typography</span>
           </button>
 
@@ -167,7 +167,7 @@ export function SettingsPage({
                 </div>
 
                 <div className="flex gap-2 items-center">
-                  <div className="flex-1 flex items-center gap-2 bg-[#0D1117] border border-github-border rounded-lg px-3.5 py-2.5 text-xs">
+                  <div className="flex-1 flex items-center gap-2 bg-github-bg border border-github-border rounded-lg px-3.5 py-2.5 text-xs">
                     <Folder size={15} className="text-github-muted flex-shrink-0" />
                     <input
                       type="text"
@@ -181,7 +181,7 @@ export function SettingsPage({
                   <button
                     type="button"
                     onClick={handleBrowseDefaultLocation}
-                    className="flex items-center gap-1.5 bg-github-secondary hover:bg-[#2D333B] text-github-text border border-github-border text-xs font-semibold px-4 py-2.5 rounded-lg transition-colors cursor-pointer flex-shrink-0"
+                    className="flex items-center gap-1.5 bg-github-secondary hover:bg-github-hover text-github-text border border-github-border text-xs font-semibold px-4 py-2.5 rounded-lg transition-colors cursor-pointer flex-shrink-0"
                   >
                     <FolderOpen size={14} />
                     <span>Browse...</span>
@@ -191,7 +191,7 @@ export function SettingsPage({
                     <button
                       type="button"
                       onClick={handleClearDefaultLocation}
-                      className="p-2.5 text-github-muted hover:text-github-danger hover:bg-github-secondary rounded-lg border border-github-border transition-colors flex-shrink-0"
+                      className="p-2.5 text-github-muted hover:text-github-dangerText hover:bg-github-secondary rounded-lg border border-github-border transition-colors flex-shrink-0"
                       title="Clear default directory"
                     >
                       <X size={15} />
@@ -205,11 +205,11 @@ export function SettingsPage({
                 <div className="bg-github-card border border-github-border rounded-xl p-6 shadow-sm">
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="text-sm font-semibold text-github-text">Currently Active Workspace</h3>
-                    <span className="text-xs px-2 py-0.5 rounded bg-github-green/15 text-github-green border border-github-green/30 font-medium">
+                    <span className="text-xs px-2 py-0.5 rounded bg-github-green/15 text-github-successText border border-github-green/30 font-medium">
                       Active
                     </span>
                   </div>
-                  <div className="bg-[#0D1117] border border-github-border rounded-lg p-3 text-xs font-mono text-github-secondaryText break-all mb-3">
+                  <div className="bg-github-bg border border-github-border rounded-lg p-3 text-xs font-mono text-github-secondaryText break-all mb-3">
                     {activeWorkspacePath}
                   </div>
                   {onRevealWorkspace && (
@@ -242,7 +242,7 @@ export function SettingsPage({
                     Font Family
                   </label>
                   <select
-                    className="w-full bg-[#0D1117] border border-github-border rounded-lg px-3 py-2 text-xs text-github-text focus:outline-none focus:border-github-blue cursor-pointer"
+                    className="w-full bg-github-bg border border-github-border rounded-lg px-3 py-2 text-xs text-github-text focus:outline-none focus:border-github-blue cursor-pointer"
                     value={formData.font_family}
                     onChange={(e) => handleChange('font_family', e.target.value)}
                   >
@@ -274,7 +274,7 @@ export function SettingsPage({
                       Tab Indentation (Spaces)
                     </label>
                     <select
-                      className="w-full bg-[#0D1117] border border-github-border rounded-lg px-3 py-2 text-xs text-github-text focus:outline-none focus:border-github-blue cursor-pointer"
+                      className="w-full bg-github-bg border border-github-border rounded-lg px-3 py-2 text-xs text-github-text focus:outline-none focus:border-github-blue cursor-pointer"
                       value={formData.tab_size}
                       onChange={(e) => handleChange('tab_size', parseInt(e.target.value) || 4)}
                     >
@@ -335,7 +335,7 @@ export function SettingsPage({
                     <select
                       value={formData.default_open_mode}
                       onChange={(e) => handleChange('default_open_mode', e.target.value)}
-                      className="w-full bg-[#0D1117] border border-github-border rounded-lg px-3 py-2 text-xs text-github-text focus:outline-none focus:border-github-blue cursor-pointer"
+                      className="w-full bg-github-bg border border-github-border rounded-lg px-3 py-2 text-xs text-github-text focus:outline-none focus:border-github-blue cursor-pointer"
                     >
                       <option value="preview">Preview Mode (Recommended)</option>
                       <option value="code">Source Code (Read-Only)</option>
@@ -350,7 +350,7 @@ export function SettingsPage({
                     <select
                       value={formData.default_sort}
                       onChange={(e) => handleChange('default_sort', e.target.value)}
-                      className="w-full bg-[#0D1117] border border-github-border rounded-lg px-3 py-2 text-xs text-github-text focus:outline-none focus:border-github-blue cursor-pointer"
+                      className="w-full bg-github-bg border border-github-border rounded-lg px-3 py-2 text-xs text-github-text focus:outline-none focus:border-github-blue cursor-pointer"
                     >
                       <option value="recently_modified">Recently Modified First</option>
                       <option value="recently_created">Recently Created</option>
@@ -426,7 +426,7 @@ export function SettingsPage({
                 ].map((s) => (
                   <div key={s.key} className="flex items-center justify-between px-5 py-3">
                     <span className="text-xs text-github-text">{s.desc}</span>
-                    <kbd className="px-2.5 py-1 text-xs font-mono font-semibold bg-[#0D1117] border border-github-border text-github-blue rounded-md shadow-sm">
+                    <kbd className="px-2.5 py-1 text-xs font-mono font-semibold bg-github-bg border border-github-border text-github-blue rounded-md shadow-sm">
                       {s.key}
                     </kbd>
                   </div>

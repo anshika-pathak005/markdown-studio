@@ -66,7 +66,7 @@ export function CreateFolderDialog({
             <span className="text-github-text text-sm flex-1 truncate">{currentFolderName}</span>
           </div>
         </div>
-        {error && <p className="text-github-danger text-xs">{error}</p>}
+        {error && <p className="text-github-dangerText text-xs">{error}</p>}
         <div className="flex justify-end gap-2 pt-1">
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
           <Button variant="primary" onClick={handleCreate} disabled={loading}>

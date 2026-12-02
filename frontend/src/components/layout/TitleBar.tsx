@@ -37,12 +37,12 @@ export function TitleBar({ title = 'Markdown Studio', subtitle }: TitleBarProps)
     <div
       onMouseDown={handleMouseDown}
       onDoubleClick={() => handleToggleMaximize()}
-      className="pywebview-drag-region h-8 bg-[#0D1117] border-b border-github-border/70 flex items-center justify-between select-none z-50 flex-shrink-0 text-xs text-github-secondaryText"
+      className="pywebview-drag-region h-8 bg-github-bg border-b border-github-border/70 flex items-center justify-between select-none z-50 flex-shrink-0 text-xs text-github-secondaryText"
       style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
     >
       {/* Left: Brand & Active Document Name */}
       <div className="flex items-center gap-2 pl-3 min-w-0">
-        <div className="w-4 h-4 rounded bg-[#161B22] border border-github-border flex items-center justify-center text-github-blue font-bold text-[9px] shadow-sm flex-shrink-0">
+        <div className="w-4 h-4 rounded bg-github-card border border-github-border flex items-center justify-center text-github-blue font-bold text-[9px] shadow-sm flex-shrink-0">
           M↓
         </div>
         <span className="font-semibold text-github-text text-[12px] tracking-wide flex-shrink-0">
@@ -70,7 +70,7 @@ export function TitleBar({ title = 'Markdown Studio', subtitle }: TitleBarProps)
         <button
           onClick={handleMinimize}
           data-tooltip="Minimize"
-          className="h-full px-3.5 hover:bg-[#21262D] text-github-secondaryText hover:text-github-text transition-colors flex items-center justify-center cursor-pointer"
+          className="h-full px-3.5 hover:bg-github-secondary text-github-secondaryText hover:text-github-text transition-colors flex items-center justify-center cursor-pointer"
           aria-label="Minimize"
         >
           <Minus size={12} strokeWidth={2} />
@@ -80,7 +80,7 @@ export function TitleBar({ title = 'Markdown Studio', subtitle }: TitleBarProps)
         <button
           onClick={handleToggleMaximize}
           data-tooltip={isMaximized ? "Restore" : "Maximize"}
-          className="h-full px-3.5 hover:bg-[#21262D] text-github-secondaryText hover:text-github-text transition-colors flex items-center justify-center cursor-pointer"
+          className="h-full px-3.5 hover:bg-github-secondary text-github-secondaryText hover:text-github-text transition-colors flex items-center justify-center cursor-pointer"
           aria-label="Maximize / Restore"
         >
           {isMaximized ? (
@@ -94,7 +94,7 @@ export function TitleBar({ title = 'Markdown Studio', subtitle }: TitleBarProps)
         <button
           onClick={handleClose}
           data-tooltip="Close"
-          className="h-full px-3.5 hover:bg-[#E81123] text-github-secondaryText hover:text-white transition-colors flex items-center justify-center cursor-pointer"
+          className="h-full px-3.5 hover:bg-github-hover text-github-secondaryText hover:text-white transition-colors flex items-center justify-center cursor-pointer"
           aria-label="Close"
         >
           <X size={13} strokeWidth={2} />

@@ -111,7 +111,7 @@ export function CreateWorkspaceDialog({
         </div>
 
         {error && (
-          <div className="bg-red-900/20 border border-red-800/40 text-github-danger text-xs px-3 py-2 rounded-md">
+          <div className="bg-github-selected border border-github-border text-github-dangerText text-xs px-3 py-2 rounded-md">
             {error}
           </div>
         )}

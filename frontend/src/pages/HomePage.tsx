@@ -97,7 +97,7 @@ export function HomePage({
             {/* New Category */}
             <button
               onClick={onNewCategory}
-              className="flex items-center gap-1.5 bg-github-green hover:bg-github-greenHover text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors shadow-sm cursor-pointer"
+              className="flex items-center gap-1.5 bg-github-primaryButton hover:bg-github-primaryButtonHover text-github-primaryButtonText text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors shadow-sm cursor-pointer"
               title="Create a new folder category in this project"
             >
               <FolderPlus size={15} />
@@ -107,7 +107,7 @@ export function HomePage({
             {/* Open / Import Folder */}
             <button
               onClick={onImportFolder}
-              className="flex items-center gap-1.5 bg-github-secondary hover:bg-[#2D333B] text-github-text border border-github-border text-xs font-medium px-3 py-2 rounded-lg transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 bg-github-secondary hover:bg-github-hover text-github-text border border-github-border text-xs font-medium px-3 py-2 rounded-lg transition-colors cursor-pointer"
               title="Select an existing folder to add as a category"
             >
               <FolderOpen size={15} className="text-github-secondaryText" />
@@ -117,7 +117,7 @@ export function HomePage({
             {/* New File */}
             <button
               onClick={onNewFile}
-              className="flex items-center gap-1.5 bg-github-secondary hover:bg-[#2D333B] text-github-text border border-github-border text-xs font-medium px-3 py-2 rounded-lg transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 bg-github-secondary hover:bg-github-hover text-github-text border border-github-border text-xs font-medium px-3 py-2 rounded-lg transition-colors cursor-pointer"
               title="Create a new markdown file in this project root"
             >
               <FilePlus size={15} className="text-github-secondaryText" />
@@ -150,7 +150,7 @@ export function HomePage({
         {isEmptyProject ? (
           /* Empty Project State */
           <div className="flex-1 flex flex-col items-center justify-center p-12 text-center bg-github-card/40 border border-dashed border-github-border rounded-xl my-6">
-            <div className="w-14 h-14 rounded-2xl bg-[#161B22] border border-github-border flex items-center justify-center mb-4 text-github-muted">
+            <div className="w-14 h-14 rounded-2xl bg-github-card border border-github-border flex items-center justify-center mb-4 text-github-muted">
               <Inbox size={28} strokeWidth={1.5} />
             </div>
             <h3 className="text-base font-semibold text-github-text mb-1">
@@ -162,14 +162,14 @@ export function HomePage({
             <div className="flex items-center justify-center gap-3">
               <button
                 onClick={onNewCategory}
-                className="flex items-center gap-1.5 bg-github-green hover:bg-github-greenHover text-white text-xs font-semibold px-4 py-2 rounded-lg transition-colors cursor-pointer shadow-sm"
+                className="flex items-center gap-1.5 bg-github-primaryButton hover:bg-github-primaryButtonHover text-github-primaryButtonText text-xs font-semibold px-4 py-2 rounded-lg transition-colors cursor-pointer shadow-sm"
               >
                 <FolderPlus size={14} />
                 <span>New Category</span>
               </button>
               <button
                 onClick={onNewFile}
-                className="flex items-center gap-1.5 bg-github-secondary hover:bg-[#2D333B] text-github-text border border-github-border text-xs font-medium px-4 py-2 rounded-lg transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 bg-github-secondary hover:bg-github-hover text-github-text border border-github-border text-xs font-medium px-4 py-2 rounded-lg transition-colors cursor-pointer"
               >
                 <FilePlus size={14} className="text-github-secondaryText" />
                 <span>New File</span>
@@ -185,7 +185,7 @@ export function HomePage({
                   <span className="text-xs font-bold text-github-muted tracking-wider uppercase">
                     CATEGORIES (FOLDERS)
                   </span>
-                  <span className="text-xs bg-[#161B22] border border-github-border text-github-secondaryText px-2 py-0.5 rounded-full font-medium">
+                  <span className="text-xs bg-github-card border border-github-border text-github-secondaryText px-2 py-0.5 rounded-full font-medium">
                     {categories.length}
                   </span>
                 </div>

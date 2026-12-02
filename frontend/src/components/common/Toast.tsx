@@ -20,8 +20,8 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
 
 function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: string) => void }) {
   const icons = {
-    success: <CheckCircle size={15} className="text-github-green flex-shrink-0" />,
-    error: <XCircle size={15} className="text-github-danger flex-shrink-0" />,
+    success: <CheckCircle size={15} className="text-github-successText flex-shrink-0" />,
+    error: <XCircle size={15} className="text-github-dangerText flex-shrink-0" />,
     info: <Info size={15} className="text-github-blue flex-shrink-0" />,
   };
 

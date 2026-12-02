@@ -145,7 +145,7 @@ export function EditorPage({
                   onClick={() => !item.is_directory && onOpenFile(item.path)}
                   className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs cursor-pointer transition-colors ${
                     isSelected
-                      ? 'bg-[#1F242C] text-github-text font-medium border border-github-border/80'
+                      ? 'bg-github-selected text-github-text font-medium border border-github-border/80'
                       : 'text-github-secondaryText hover:text-github-text hover:bg-github-secondary/40'
                   }`}
                 >
@@ -182,11 +182,11 @@ export function EditorPage({
           <div className="flex items-center gap-2">
             {/* Status indicator */}
             {mode === 'editing' ? (
-              <span className="px-2 py-0.5 text-xs font-semibold rounded bg-[#382714] text-github-editing border border-[#5C3D18]">
+              <span className="px-2 py-0.5 text-xs font-semibold rounded bg-[#2b2b30] text-github-editing border border-[#323236]">
                 Editing
               </span>
             ) : (
-              <span className="px-2 py-0.5 text-xs font-semibold rounded bg-[#132A1C] text-github-green border border-[#1E4B2F]">
+              <span className="px-2 py-0.5 text-xs font-semibold rounded bg-[#2b2b30] text-github-successText border border-[#323236]">
                 Saved
               </span>
             )}
@@ -196,7 +196,7 @@ export function EditorPage({
               <>
                 <button
                   onClick={startEditing}
-                  className="flex items-center gap-1.5 bg-github-green hover:bg-github-greenHover text-white text-xs font-medium px-3 py-1.5 rounded-md transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 bg-github-primaryButton hover:bg-github-primaryButtonHover text-github-primaryButtonText text-xs font-medium px-3 py-1.5 rounded-md transition-colors cursor-pointer"
                 >
                   <Edit3 size={13} />
                   <span>Edit</span>
@@ -243,12 +243,12 @@ export function EditorPage({
         <div className="px-6 py-2 border-b border-github-border/60 flex items-center justify-between bg-github-bg text-xs">
           <div className="flex items-center gap-2">
             {mode !== 'editing' ? (
-              <div className="flex items-center bg-[#161B22] p-0.5 rounded-md border border-github-border">
+              <div className="flex items-center bg-github-card p-0.5 rounded-md border border-github-border">
                 <button
                   onClick={() => switchTab('preview')}
                   className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs transition-colors cursor-pointer ${
                     mode === 'preview'
-                      ? 'bg-[#21262D] text-github-text font-medium shadow-sm'
+                      ? 'bg-github-secondary text-github-text font-medium shadow-sm'
                       : 'text-github-secondaryText hover:text-github-text'
                   }`}
                 >
@@ -259,7 +259,7 @@ export function EditorPage({
                   onClick={() => switchTab('code')}
                   className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs transition-colors cursor-pointer ${
                     mode === 'code'
-                      ? 'bg-[#21262D] text-github-text font-medium shadow-sm'
+                      ? 'bg-github-secondary text-github-text font-medium shadow-sm'
                       : 'text-github-secondaryText hover:text-github-text'
                   }`}
                 >
@@ -315,7 +315,7 @@ export function EditorPage({
 
         {/* Bottom Bar: Action bar during edit OR Status bar during view */}
         {mode === 'editing' ? (
-          <div className="px-6 py-3 border-t border-github-border flex items-center justify-end gap-2 bg-[#161B22]">
+          <div className="px-6 py-3 border-t border-github-border flex items-center justify-end gap-2 bg-github-card">
             <button
               onClick={cancelEditing}
               className="px-4 py-1.5 text-xs text-github-text hover:bg-github-secondary rounded-md border border-github-border transition-colors cursor-pointer"
@@ -325,7 +325,7 @@ export function EditorPage({
             <button
               onClick={handleSave}
               disabled={saving}
-              className="flex items-center gap-1.5 bg-github-green hover:bg-github-greenHover text-white text-xs font-medium px-4 py-1.5 rounded-md transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 bg-github-primaryButton hover:bg-github-primaryButtonHover text-github-primaryButtonText text-xs font-medium px-4 py-1.5 rounded-md transition-colors cursor-pointer"
             >
               <Save size={13} />
               <span>{saving ? 'Saving...' : 'Save Changes'}</span>

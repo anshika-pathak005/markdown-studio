@@ -36,7 +36,7 @@ export function WelcomePage({
         {/* Top Header Bar */}
         <div className="flex items-center justify-between pb-4 mb-5 border-b border-github-border/40">
           <div className="flex items-center gap-3">
-            {/* <div className="w-7 h-7 rounded-lg bg-[#161B22] border border-github-border flex items-center justify-center text-github-blue font-bold text-xs shadow-sm">
+            {/* <div className="w-7 h-7 rounded-lg bg-github-card border border-github-border flex items-center justify-center text-github-blue font-bold text-xs shadow-sm">
               M↓
             </div> */}
             <div>
@@ -95,11 +95,11 @@ export function WelcomePage({
               onClick={onCreateWorkspace}
               className="flex items-center gap-3 p-3 rounded-xl bg-github-card hover:bg-github-secondary/80 border border-github-border hover:border-github-green/60 transition-all text-left shadow-sm hover:shadow-md cursor-pointer group active:scale-[0.99]"
             >
-              <div className="w-9 h-9 rounded-lg bg-github-green/10 border border-github-green/20 flex items-center justify-center text-github-green group-hover:scale-105 transition-transform flex-shrink-0">
+              <div className="w-9 h-9 rounded-lg bg-github-green/10 border border-github-green/20 flex items-center justify-center text-github-successText group-hover:scale-105 transition-transform flex-shrink-0">
                 <FolderPlus size={18} />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-semibold text-github-text group-hover:text-github-green transition-colors">
+                <div className="text-sm font-semibold text-github-text group-hover:text-github-successText transition-colors">
                   Create Folder
                 </div>
                 <div className="text-xs text-github-secondaryText truncate">
@@ -118,7 +118,7 @@ export function WelcomePage({
                 Your Projects
               </h2>
               {hasProjects && (
-                <span className="text-[11px] bg-[#161B22] border border-github-border text-github-secondaryText px-2 py-0.2 rounded-full font-medium">
+                <span className="text-[11px] bg-github-card border border-github-border text-github-secondaryText px-2 py-0.2 rounded-full font-medium">
                   {recentWorkspaces.length}
                 </span>
               )}
@@ -137,11 +137,11 @@ export function WelcomePage({
                 <div
                   key={project.path}
                   onClick={() => onOpenRecent(project.path)}
-                  className="flex flex-col justify-between p-3.5 rounded-xl bg-github-card hover:bg-[#1C2128] border border-github-border hover:border-github-blue/60 transition-all cursor-pointer group shadow-sm hover:shadow-md"
+                  className="flex flex-col justify-between p-3.5 rounded-xl bg-github-card hover:bg-github-cardHover border border-github-border hover:border-github-blue/60 transition-all cursor-pointer group shadow-sm hover:shadow-md"
                 >
                   <div className="flex items-start justify-between gap-3 mb-2.5">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-7 h-7 rounded-lg bg-[#161B22] border border-github-border flex items-center justify-center text-github-blue flex-shrink-0 group-hover:bg-github-blue/10 transition-colors">
+                      <div className="w-7 h-7 rounded-lg bg-github-card border border-github-border flex items-center justify-center text-github-blue flex-shrink-0 group-hover:bg-github-blue/10 transition-colors">
                         <Folder size={16} />
                       </div>
                       <div className="min-w-0">
@@ -153,8 +153,8 @@ export function WelcomePage({
 
                     <div className="flex items-center gap-2 flex-shrink-0">
                       {/* Availability status badge */}
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400 bg-emerald-950/40 border border-emerald-800/40 px-2 py-0.5 rounded-full">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-github-secondaryText bg-github-selected border border-github-border px-2 py-0.5 rounded-full">
+                        <span className="w-1.5 h-1.5 rounded-full bg-github-muted animate-pulse" />
                         Available
                       </span>
 
@@ -165,7 +165,7 @@ export function WelcomePage({
                             e.stopPropagation();
                             onRemoveRecent(project.path);
                           }}
-                          className="opacity-0 group-hover:opacity-100 p-1 text-github-muted hover:text-github-danger rounded transition-opacity cursor-pointer"
+                          className="opacity-0 group-hover:opacity-100 p-1 text-github-muted hover:text-github-dangerText rounded transition-opacity cursor-pointer"
                           title="Remove from projects list"
                         >
                           <Trash2 size={13} />
@@ -177,7 +177,7 @@ export function WelcomePage({
                   {/* Absolute folder path */}
                   <div className="mt-auto">
                     <div
-                      className="text-xs text-github-secondaryText font-mono bg-[#161B22] px-2.5 py-1.5 rounded border border-github-border/40 truncate select-all"
+                      className="text-xs text-github-secondaryText font-mono bg-github-card px-2.5 py-1.5 rounded border border-github-border/40 truncate select-all"
                       title={project.path}
                     >
                       {project.path}
@@ -189,7 +189,7 @@ export function WelcomePage({
           ) : (
             /* Simple Empty State */
             <div className="flex-1 flex flex-col items-center justify-center py-12 px-4 text-center bg-github-card/40 border border-dashed border-github-border rounded-xl">
-              <div className="w-12 h-12 rounded-xl bg-[#161B22] border border-github-border flex items-center justify-center mb-3 text-github-muted shadow-inner">
+              <div className="w-12 h-12 rounded-xl bg-github-card border border-github-border flex items-center justify-center mb-3 text-github-muted shadow-inner">
                 <FolderX size={22} strokeWidth={1.5} />
               </div>
               <h3 className="text-sm font-semibold text-github-text mb-1">
@@ -201,14 +201,14 @@ export function WelcomePage({
               <div className="flex items-center gap-3">
                 <button
                   onClick={onOpenFolder}
-                  className="flex items-center gap-2 bg-[#161B22] hover:bg-[#21262D] text-github-text border border-github-border text-xs font-medium py-2 px-3 rounded-lg transition-colors cursor-pointer"
+                  className="flex items-center gap-2 bg-github-card hover:bg-github-secondary text-github-text border border-github-border text-xs font-medium py-2 px-3 rounded-lg transition-colors cursor-pointer"
                 >
                   <FolderOpen size={14} className="text-github-secondaryText" />
                   <span>Open Folder</span>
                 </button>
                 <button
                   onClick={onCreateWorkspace}
-                  className="flex items-center gap-2 bg-github-green hover:bg-github-greenHover text-white text-xs font-semibold py-2 px-3 rounded-lg transition-colors cursor-pointer"
+                  className="flex items-center gap-2 bg-github-primaryButton hover:bg-github-primaryButtonHover text-github-primaryButtonText text-xs font-semibold py-2 px-3 rounded-lg transition-colors cursor-pointer"
                 >
                   <FolderPlus size={14} />
                   <span>Create Folder</span>
