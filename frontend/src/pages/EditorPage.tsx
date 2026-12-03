@@ -145,7 +145,7 @@ export function EditorPage({
                   onClick={() => !item.is_directory && onOpenFile(item.path)}
                   className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs cursor-pointer transition-colors ${
                     isSelected
-                      ? 'bg-github-selected text-github-text font-medium border border-github-border/80'
+                      ? 'studio-active bg-github-selected text-github-text font-medium border border-github-border/80'
                       : 'text-github-secondaryText hover:text-github-text hover:bg-github-secondary/40'
                   }`}
                 >
@@ -182,11 +182,11 @@ export function EditorPage({
           <div className="flex items-center gap-2">
             {/* Status indicator */}
             {mode === 'editing' ? (
-              <span className="px-2 py-0.5 text-xs font-semibold rounded bg-[#2b2b30] text-github-editing border border-[#323236]">
+              <span className="px-2 py-0.5 text-xs font-semibold rounded bg-[#252525] text-github-editing border border-[#2d2d2d]">
                 Editing
               </span>
             ) : (
-              <span className="px-2 py-0.5 text-xs font-semibold rounded bg-[#2b2b30] text-github-successText border border-[#323236]">
+              <span className="px-2 py-0.5 text-xs font-semibold rounded bg-[#252525] text-github-successText border border-[#2d2d2d]">
                 Saved
               </span>
             )}
@@ -248,7 +248,7 @@ export function EditorPage({
                   onClick={() => switchTab('preview')}
                   className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs transition-colors cursor-pointer ${
                     mode === 'preview'
-                      ? 'bg-github-secondary text-github-text font-medium shadow-sm'
+                      ? 'studio-tab-active bg-github-secondary text-github-text font-medium shadow-sm'
                       : 'text-github-secondaryText hover:text-github-text'
                   }`}
                 >
@@ -259,7 +259,7 @@ export function EditorPage({
                   onClick={() => switchTab('code')}
                   className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs transition-colors cursor-pointer ${
                     mode === 'code'
-                      ? 'bg-github-secondary text-github-text font-medium shadow-sm'
+                      ? 'studio-tab-active bg-github-secondary text-github-text font-medium shadow-sm'
                       : 'text-github-secondaryText hover:text-github-text'
                   }`}
                 >

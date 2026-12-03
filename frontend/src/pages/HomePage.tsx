@@ -12,11 +12,12 @@ import {
   Plus,
   Inbox,
 } from 'lucide-react';
-import type { Workspace, CategoryInfo } from '../types';
+import type { Workspace, CategoryInfo, RecentFile } from '../types';
 import { CategoryCard } from '../components/workspace/CategoryCard';
 
 interface HomePageProps {
   workspace: Workspace;
+  recentFiles?: RecentFile[];
   onOpenCategory: (categoryPath: string) => void;
   onOpenFile: (filePath: string) => void;
   onSearch: () => void;
@@ -33,6 +34,7 @@ interface HomePageProps {
 
 export function HomePage({
   workspace,
+  recentFiles = [],
   onOpenCategory,
   onOpenFile,
   onSearch,
@@ -76,7 +78,7 @@ export function HomePage({
         <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 mb-8 border-b border-github-border/50 gap-4">
           <div>
             <div className="flex items-center gap-2 mb-1.5">
-              <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-github-blue/15 text-github-blue border border-github-blue/30 uppercase tracking-wide">
+              <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-github-card text-github-secondaryText border border-github-border uppercase tracking-wide">
                 Project Folder
               </span>
               <span
@@ -182,8 +184,8 @@ export function HomePage({
             <div>
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-github-muted tracking-wider uppercase">
-                    CATEGORIES (FOLDERS)
+                  <span className="text-xl font-semibold text-github-text">
+                    Folders
                   </span>
                   <span className="text-xs bg-github-card border border-github-border text-github-secondaryText px-2 py-0.5 rounded-full font-medium">
                     {categories.length}
@@ -219,11 +221,17 @@ export function HomePage({
               )}
             </div>
 
+            {recentFiles.length > 0 && <section>
+              <h2 className="text-xl font-semibold text-github-text mb-3">Recently Opened</h2>
+              <div className="rounded-xl border border-github-border bg-github-card overflow-hidden">
+                {recentFiles.slice(0, 5).map(file => <button key={file.path} onClick={() => onOpenFile(file.path)} className="w-full flex items-center gap-3 px-4 py-3 text-left border-b last:border-b-0 border-github-border hover:bg-github-selected"><FileText size={16} className="text-github-secondaryText"/><span className="truncate">{file.name}</span></button>)}
+              </div>
+            </section>}
             {/* Root Markdown Files (if any exist directly in the project root) */}
             {rootFiles.length > 0 && (
               <div>
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-bold text-github-muted tracking-wider uppercase">
+                  <span className="text-xl font-semibold text-github-text">
                     ROOT FILES ({rootFiles.length})
                   </span>
                 </div>

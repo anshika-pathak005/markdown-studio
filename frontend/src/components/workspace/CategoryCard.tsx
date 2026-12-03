@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Folder, MoreVertical, FileText, ExternalLink, Trash2, Edit2 } from 'lucide-react';
+import { MoreVertical, FileText } from 'lucide-react';
 import { CategoryInfo } from '../../types';
 import { ContextMenu, ContextMenuItem } from '../common/ContextMenu';
 
@@ -30,16 +30,14 @@ export function CategoryCard({ category, onClick, onRename, onDelete, onReveal }
     <>
       <div
         onClick={onClick}
-        className="w-full text-left bg-github-card border border-github-border rounded-xl p-5 hover:bg-github-cardHover hover:border-github-blue/60 transition-all duration-150 cursor-pointer group shadow-sm flex flex-col justify-between min-h-[120px] relative"
+        className="w-full text-left bg-github-card border border-github-border rounded-xl p-5 hover:bg-github-cardHover hover:border-github-blue/60 transition-all duration-150 cursor-pointer group shadow-sm flex flex-col justify-between min-h-[170px] relative"
       >
-        <div className="flex items-start justify-between gap-3 mb-3">
-          <div className="w-10 h-10 rounded-lg bg-github-secondary border border-github-border flex items-center justify-center text-github-blue group-hover:scale-105 transition-transform">
-            <Folder size={20} className="text-github-blue" />
-          </div>
+        <div className="flex items-start justify-center gap-3 mb-3">
+          <div className="studio-folder-art" aria-hidden="true"><span /></div>
 
           <button
             onClick={handleMoreClick}
-            className="text-github-muted hover:text-github-text p-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity"
+            className="absolute top-3 right-3 text-github-muted hover:text-github-text p-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity"
             title="Options"
           >
             <MoreVertical size={15} />
@@ -47,11 +45,11 @@ export function CategoryCard({ category, onClick, onRename, onDelete, onReveal }
         </div>
 
         <div>
-          <div className="font-semibold text-github-text text-base mb-1 truncate group-hover:text-github-blue transition-colors">
+          <div className="font-semibold text-github-text text-base mb-1 truncate text-center">
             {category.name}
           </div>
 
-          <div className="flex items-center gap-3 text-xs text-github-secondaryText">
+          <div className="flex items-center justify-center flex-wrap gap-2 text-xs text-github-secondaryText">
             <span className="flex items-center gap-1">
               <FileText size={12} className="text-github-muted" />
               <span>{category.file_count} {category.file_count === 1 ? 'file' : 'files'}</span>
@@ -62,7 +60,7 @@ export function CategoryCard({ category, onClick, onRename, onDelete, onReveal }
               </span>
             )}
             {category.modified_str && (
-              <span className="text-github-muted hidden sm:inline ml-auto">
+              <span className="text-github-muted hidden sm:inline">
                 {category.modified_str}
               </span>
             )}

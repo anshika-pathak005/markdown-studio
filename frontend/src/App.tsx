@@ -13,6 +13,7 @@ import { CreateFolderDialog } from './components/dialogs/CreateFolderDialog';
 import { RenameDialog } from './components/dialogs/RenameDialog';
 import { ConfirmDialog } from './components/dialogs/ConfirmDialog';
 import { SearchDialog } from './components/dialogs/SearchDialog';
+import { WorkspaceRail } from './components/layout/WorkspaceRail';
 import { TitleBar } from './components/layout/TitleBar';
 import { GlobalTooltip } from './components/common/Tooltip';
 import type { RecentWorkspace, RecentFile, FileItem, DocumentData, BreadcrumbItem, CategoryInfo } from './types';
@@ -296,6 +297,12 @@ export default function App() {
         }
       />
 
+      <div className="studio-shell">
+        <WorkspaceRail workspace={state.workspace} view={state.view} activePath={state.document?.path || state.currentFolderPath || undefined}
+          onHome={handleBackToProjects} onWorkspace={() => { setCurrentFolder(null); refreshWorkspace(); }}
+          onSearch={() => setSearchDialogOpen(true)} onSettings={() => setView('settings')}
+          onFolder={loadFolder} onFile={handleOpenFile} />
+      <main className="studio-content">
       {/* Dynamic Views */}
       {state.view === 'welcome' && (
         <WelcomePage
@@ -311,6 +318,7 @@ export default function App() {
       {state.view === 'home' && state.workspace && (
         <HomePage
           workspace={state.workspace}
+          recentFiles={recentFiles.filter(file => file.path.toLowerCase().replace(/\\/g, "/").startsWith(state.workspace!.path.toLowerCase().replace(/\\/g, "/").replace(/\/$/, "") + "/"))}
           onOpenCategory={(path) => loadFolder(path)}
           onOpenFile={handleOpenFile}
           onSearch={() => setSearchDialogOpen(true)}
@@ -446,6 +454,8 @@ export default function App() {
         />
       )}
 
+      </main>
+      </div>
       {/* Global Dialogs */}
       <CreateWorkspaceDialog
         isOpen={isWorkspaceDialogOpen}

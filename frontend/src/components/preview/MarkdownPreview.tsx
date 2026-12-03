@@ -57,8 +57,8 @@ function PreBlock({ children, ...props }: any) {
       >
         {copied ? (
           <>
-            <Check size={12} className="text-[#d4d3da]" />
-            <span className="text-[#d4d3da] font-medium">Copied!</span>
+            <Check size={12} className="text-[#d4d4d4]" />
+            <span className="text-[#d4d4d4] font-medium">Copied!</span>
           </>
         ) : (
           <>

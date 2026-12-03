@@ -37,12 +37,12 @@ export function TitleBar({ title = 'Markdown Studio', subtitle }: TitleBarProps)
     <div
       onMouseDown={handleMouseDown}
       onDoubleClick={() => handleToggleMaximize()}
-      className="pywebview-drag-region h-8 bg-github-bg border-b border-github-border/70 flex items-center justify-between select-none z-50 flex-shrink-0 text-xs text-github-secondaryText"
+      className="pywebview-drag-region h-10 bg-github-sidebar border-b border-github-border/70 flex items-center justify-between select-none z-50 flex-shrink-0 text-xs text-github-secondaryText"
       style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
     >
       {/* Left: Brand & Active Document Name */}
       <div className="flex items-center gap-2 pl-3 min-w-0">
-        <div className="w-4 h-4 rounded bg-github-card border border-github-border flex items-center justify-center text-github-blue font-bold text-[9px] shadow-sm flex-shrink-0">
+        <div className="w-4 h-4 rounded bg-github-card border border-github-border flex items-center justify-center text-github-text font-bold text-[9px] shadow-sm flex-shrink-0">
           M↓
         </div>
         <span className="font-semibold text-github-text text-[12px] tracking-wide flex-shrink-0">
