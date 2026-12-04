@@ -48,7 +48,7 @@ export function FileListItem({
   return (
     <>
       <div
-        className="flex items-center group px-0 py-3 border-b border-github-border/50 hover:bg-github-secondary/30 cursor-pointer transition-colors"
+        className="studio-file-grid group hover:bg-github-secondary/30 cursor-pointer transition-colors"
         onClick={item.is_directory ? onClick : onClick}
       >
         <div className="flex items-center gap-2 flex-1 min-w-0 pl-0">
@@ -59,10 +59,12 @@ export function FileListItem({
           )}
           <span className="text-github-text text-sm truncate">{item.name}</span>
         </div>
-        <div className="flex items-center gap-3 flex-shrink-0 ml-2">
-          <span className="text-github-muted text-xs whitespace-nowrap hidden sm:block">
+        <span className="text-github-secondaryText text-sm">{item.is_directory ? "Folder" : "Markdown"}</span>
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="text-github-secondaryText text-xs truncate">
             {item.modified_str}
           </span>
+        </div>
           <button
             onClick={handleMoreClick}
             className="text-github-muted hover:text-github-text transition-colors p-1 rounded opacity-0 group-hover:opacity-100"
@@ -70,7 +72,6 @@ export function FileListItem({
           >
             <MoreHorizontal size={14} />
           </button>
-        </div>
       </div>
       {menuPos && (
         <ContextMenu

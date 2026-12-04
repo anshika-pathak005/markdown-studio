@@ -118,170 +118,22 @@ export function EditorPage({
   };
 
   return (
-    <div className="flex-1 flex h-full overflow-hidden bg-github-bg select-none">
-      {/* Collapsible Left Explorer Sidebar */}
-      <div className="w-64 border-r border-github-border bg-github-sidebar flex flex-col flex-shrink-0">
-        <div className="p-3 border-b border-github-border flex items-center justify-between">
-          <span className="text-xs font-semibold text-github-muted tracking-wider uppercase">
-            EXPLORER
-          </span>
-          <button
-            onClick={onNewFile}
-            className="p-1 text-github-secondaryText hover:text-github-text hover:bg-github-secondary rounded transition-colors"
-            data-tooltip="New File"
-          >
-            <FilePlus size={14} />
-          </button>
-        </div>
-
-        {/* Explorer tree / items list */}
-        <div className="flex-1 overflow-y-auto p-2 space-y-0.5">
-          {sidebarItems && sidebarItems.length > 0 ? (
-            sidebarItems.map((item) => {
-              const isSelected = item.path === document.path;
-              return (
-                <div
-                  key={item.path}
-                  onClick={() => !item.is_directory && onOpenFile(item.path)}
-                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs cursor-pointer transition-colors ${
-                    isSelected
-                      ? 'studio-active bg-github-selected text-github-text font-medium border border-github-border/80'
-                      : 'text-github-secondaryText hover:text-github-text hover:bg-github-secondary/40'
-                  }`}
-                >
-                  {item.is_directory ? (
-                    <Folder size={14} className="text-github-secondaryText flex-shrink-0" />
-                  ) : (
-                    <FileText size={14} className="text-github-blue flex-shrink-0" />
-                  )}
-                  <span className="truncate flex-1">{item.name}</span>
-                </div>
-              );
-            })
-          ) : (
-            <div className="text-xs text-github-muted p-2">No files in directory</div>
-          )}
-        </div>
-      </div>
-
+    <div className="studio-editor-page flex-1 flex h-full overflow-hidden bg-github-bg select-none">
       {/* Main Document Content Area */}
-      <div className="flex-1 flex flex-col h-full min-w-0 bg-github-bg">
-        {/* Top Header Bar */}
-        <div className="px-6 py-3 border-b border-github-border flex items-center justify-between bg-github-bg">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              onClick={onGoBack}
-              className="p-1.5 text-github-secondaryText hover:text-github-text hover:bg-github-secondary rounded-md border border-transparent hover:border-github-border transition-colors flex items-center justify-center cursor-pointer"
-              data-tooltip="Back"
-            >
-              <ArrowLeft size={15} />
-            </button>
-            <Breadcrumb items={breadcrumbs} onNavigate={onNavigateBreadcrumb} />
-          </div>
-
+      <div className="relative flex-1 flex flex-col h-full min-w-0 bg-github-bg">
+        <div className="studio-breadcrumb"><Breadcrumb items={breadcrumbs} onNavigate={onNavigateBreadcrumb} onBack={onGoBack}/></div>
+        <div className="studio-document-toolbar">
+          <div className="studio-document-name"><FileText size={16}/><span>{document.name}</span><button onClick={onGoBack} title="Close file"><X size={14}/></button></div>
           <div className="flex items-center gap-2">
-            {/* Status indicator */}
-            {mode === 'editing' ? (
-              <span className="px-2 py-0.5 text-xs font-semibold rounded bg-[#252525] text-github-editing border border-[#2d2d2d]">
-                Editing
-              </span>
-            ) : (
-              <span className="px-2 py-0.5 text-xs font-semibold rounded bg-[#252525] text-github-successText border border-[#2d2d2d]">
-                Saved
-              </span>
-            )}
-
-            {/* Mode toggle / Edit button */}
-            {mode !== 'editing' ? (
-              <>
-                <button
-                  onClick={startEditing}
-                  className="flex items-center gap-1.5 bg-github-primaryButton hover:bg-github-primaryButtonHover text-github-primaryButtonText text-xs font-medium px-3 py-1.5 rounded-md transition-colors cursor-pointer"
-                >
-                  <Edit3 size={13} />
-                  <span>Edit</span>
-                </button>
-
-                <div className="relative">
-                  <button
-                    onClick={() => setShowExportMenu(!showExportMenu)}
-                    className="p-1.5 text-github-secondaryText hover:text-github-text hover:bg-github-secondary rounded transition-colors cursor-pointer"
-                    data-tooltip="Export file"
-                  >
-                    <Download size={15} />
-                  </button>
-
-                  {showExportMenu && (
-                    <div className="absolute right-0 top-full mt-1 w-32 bg-github-card border border-github-border rounded-md shadow-xl py-1 z-30">
-                      <button
-                        onClick={() => {
-                          onExport('html');
-                          setShowExportMenu(false);
-                        }}
-                        className="w-full text-left px-3 py-1.5 text-xs text-github-text hover:bg-github-secondary cursor-pointer"
-                      >
-                        Export as HTML
-                      </button>
-                      <button
-                        onClick={() => {
-                          onExport('pdf');
-                          setShowExportMenu(false);
-                        }}
-                        className="w-full text-left px-3 py-1.5 text-xs text-github-text hover:bg-github-secondary cursor-pointer"
-                      >
-                        Export as PDF
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </>
-            ) : null}
+            {mode !== 'editing' && <><button className={mode === 'preview' ? 'studio-mode active' : 'studio-mode'} onClick={() => switchTab('preview')}><Eye size={16}/> Preview</button><button className={mode === 'code' ? 'studio-mode active' : 'studio-mode'} onClick={() => switchTab('code')}><CodeIcon size={16}/> Code</button><button className="studio-mode" onClick={startEditing}><Edit3 size={16}/> Edit</button></>}
+            <div className="relative"><button className="studio-mode" title="Export" onClick={() => setShowExportMenu(!showExportMenu)}><Download size={16}/></button>{showExportMenu && <div className="absolute right-0 top-full z-30 bg-github-card border border-github-border rounded p-2 w-36">{['html','pdf'].map(format => <button key={format} className="block p-2" onClick={() => {onExport(format); setShowExportMenu(false);}}>Export {format.toUpperCase()}</button>)}</div>}</div>
           </div>
         </div>
-
-        {/* Secondary Sub-Bar (Tabs & Metadata) */}
-        <div className="px-6 py-2 border-b border-github-border/60 flex items-center justify-between bg-github-bg text-xs">
-          <div className="flex items-center gap-2">
-            {mode !== 'editing' ? (
-              <div className="flex items-center bg-github-card p-0.5 rounded-md border border-github-border">
-                <button
-                  onClick={() => switchTab('preview')}
-                  className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs transition-colors cursor-pointer ${
-                    mode === 'preview'
-                      ? 'studio-tab-active bg-github-secondary text-github-text font-medium shadow-sm'
-                      : 'text-github-secondaryText hover:text-github-text'
-                  }`}
-                >
-                  <Eye size={13} />
-                  <span>Preview</span>
-                </button>
-                <button
-                  onClick={() => switchTab('code')}
-                  className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs transition-colors cursor-pointer ${
-                    mode === 'code'
-                      ? 'studio-tab-active bg-github-secondary text-github-text font-medium shadow-sm'
-                      : 'text-github-secondaryText hover:text-github-text'
-                  }`}
-                >
-                  <CodeIcon size={13} />
-                  <span>Code</span>
-                </button>
-              </div>
-            ) : (
-              <span className="text-github-secondaryText font-medium">Source Editor</span>
-            )}
-          </div>
-
-          <div className="text-github-muted text-xs">
-            {document.modified_at && <span>Last Modified: {document.modified_at}</span>}
-          </div>
-        </div>
-
         {/* Toolbar when in Edit Mode */}
         {mode === 'editing' && <EditorToolbar actions={toolbarActions} />}
 
         {/* Central Viewport / Editor / Preview */}
-        <div className="flex-1 flex flex-col min-h-0 overflow-hidden relative">
+        <div className="flex-1 flex flex-col min-h-0 overflow-hidden relative studio-document-body">
           {mode === 'preview' && (
             <MarkdownPreview
               content={document.content}
@@ -309,12 +161,10 @@ export function EditorPage({
             />
           )}
 
-          {/* Floating Page Scroller: Visible in all 3 modes while Markdown file is open */}
-          <PageScroller onScrollUp={handleScrollUp} onScrollDown={handleScrollDown} />
         </div>
 
-        {/* Bottom Bar: Action bar during edit OR Status bar during view */}
-        {mode === 'editing' ? (
+        {/* Keep save controls only while editing. */}
+        {mode === 'editing' && (
           <div className="px-6 py-3 border-t border-github-border flex items-center justify-end gap-2 bg-github-card">
             <button
               onClick={cancelEditing}
@@ -331,16 +181,10 @@ export function EditorPage({
               <span>{saving ? 'Saving...' : 'Save Changes'}</span>
             </button>
           </div>
-        ) : (
-          <div className="px-6 py-2 border-t border-github-border/60 flex items-center justify-between text-xs text-github-muted bg-github-bg">
-            <div>Markdown</div>
-            <div className="flex items-center gap-4">
-              <span>Words: {document.word_count || 0}</span>
-              <span>Characters: {document.char_count || 0}</span>
-              {document.reading_time && <span>{document.reading_time}</span>}
-            </div>
-          </div>
         )}
+        <div className={mode === 'editing' ? "studio-scroller-anchor editing" : "studio-scroller-anchor"}>
+          <PageScroller onScrollUp={handleScrollUp} onScrollDown={handleScrollDown} />
+        </div>
       </div>
     </div>
   );

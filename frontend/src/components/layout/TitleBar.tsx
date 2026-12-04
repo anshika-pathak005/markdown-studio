@@ -42,10 +42,8 @@ export function TitleBar({ title = 'Markdown Studio', subtitle }: TitleBarProps)
     >
       {/* Left: Brand & Active Document Name */}
       <div className="flex items-center gap-2 pl-3 min-w-0">
-        <div className="w-4 h-4 rounded bg-github-card border border-github-border flex items-center justify-center text-github-text font-bold text-[9px] shadow-sm flex-shrink-0">
-          M↓
-        </div>
-        <span className="font-semibold text-github-text text-[12px] tracking-wide flex-shrink-0">
+        <svg width="26" height="24" viewBox="0 0 32 30" fill="none" stroke="#f5f5f5" strokeWidth="1.6" strokeLinejoin="round"><path d="M2 25L12 5L18 16L23 6L30 25H24L23 16L18 24L12 14L7 25Z"/></svg>
+        <span className="font-semibold text-github-text text-[16px] tracking-wide flex-shrink-0">
           {title}
         </span>
         {subtitle && (

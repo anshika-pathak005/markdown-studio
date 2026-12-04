@@ -70,7 +70,7 @@ export function CategoryPage({
   const markdownFiles = filteredItems.filter((i) => !i.is_directory);
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-github-bg overflow-y-auto px-8 py-7 select-none max-w-6xl mx-auto w-full">
+    <div className="flex-1 flex flex-col h-full bg-github-bg overflow-y-auto px-8 py-7 select-none w-full studio-folder-page">
       {/* Top Breadcrumb Navigation */}
       <div className="mb-4">
         <Breadcrumb items={breadcrumbs} onNavigate={onNavigateBreadcrumb} onBack={onGoBack} />
@@ -80,7 +80,7 @@ export function CategoryPage({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-6 border-b border-github-border/50 gap-4">
         <div>
           <h1 className="text-2xl font-bold text-github-text tracking-tight flex items-center gap-2.5">
-            <Folder size={24} className="text-github-blue" />
+            <Folder size={24} className="text-github-secondaryText" />
             <span>{folderName}</span>
           </h1>
           <div className="text-xs text-github-muted mt-1">
@@ -92,62 +92,30 @@ export function CategoryPage({
           {/* New Markdown File */}
           <button
             onClick={onNewFile}
-            className="flex items-center gap-1.5 bg-github-primaryButton hover:bg-github-primaryButtonHover text-github-primaryButtonText text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors shadow-sm cursor-pointer"
+            className="flex items-center gap-1.5 bg-github-card hover:bg-github-hover text-github-text border border-github-border text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors shadow-sm cursor-pointer"
             title="Create a new Markdown file in this folder"
           >
             <FilePlus size={14} />
             <span>New File</span>
           </button>
 
-          {/* New Subfolder */}
+          {/* New Folder */}
           <button
             onClick={onNewFolder}
-            className="flex items-center gap-1.5 bg-github-secondary hover:bg-github-hover text-github-text border border-github-border text-xs font-medium px-3.5 py-2 rounded-lg transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 studio-purple-button text-xs font-medium px-3.5 py-2 rounded-lg transition-colors cursor-pointer"
             title="Create a new subfolder in this folder"
           >
             <FolderPlus size={14} className="text-github-secondaryText" />
-            <span>New Subfolder</span>
+            <span>New Folder</span>
           </button>
         </div>
       </div>
 
-      {/* Filter and Sorting Bar */}
-      <div className="flex items-center gap-3 mb-5">
-        <div className="flex-1 relative">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-github-muted" />
-          <input
-            type="text"
-            className="w-full bg-github-card border border-github-border rounded-lg pl-9 pr-3 py-1.5 text-xs text-github-text placeholder-github-muted focus:outline-none focus:border-github-blue focus:ring-1 focus:ring-github-blue"
-            placeholder={`Filter in ${folderName}...`}
-            value={filterText}
-            onChange={(e) => setFilterText(e.target.value)}
-          />
-        </div>
-
-        <div className="flex items-center gap-1.5 bg-github-card border border-github-border rounded-lg px-2.5 py-1">
-          <ArrowUpDown size={13} className="text-github-muted" />
-          <select
-            value={sortBy}
-            onChange={(e) => onChangeSort(e.target.value)}
-            className="bg-transparent text-xs text-github-text focus:outline-none cursor-pointer"
-          >
-            {Object.entries(sortOptions).map(([key, label]) => (
-              <option key={key} value={key} className="bg-github-card text-github-text">
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {/* Table Header */}
-      <div className="flex items-center justify-between text-xs font-semibold text-github-muted uppercase tracking-wider py-2 border-b border-github-border mb-1 px-1">
-        <span>NAME</span>
-        <span>LAST MODIFIED</span>
-      </div>
-
+      <div className="flex items-center justify-end gap-2"><input aria-label="Filter files" placeholder="Filter files..." value={filterText} onChange={e=>setFilterText(e.target.value)} className="bg-github-card border border-github-border rounded px-3 py-1 text-xs"/><select aria-label="Sort files" value={sortBy} onChange={e=>onChangeSort(e.target.value)} className="bg-github-card border border-github-border rounded px-2 py-1 text-xs">{Object.entries(sortOptions).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></div>
+      <div className="studio-file-table">
+      <div className="studio-file-grid studio-file-header"><span>Name</span><span>Type</span><span>Last Modified</span><span/></div>
       {/* Items Container */}
-      <div className="flex-1 overflow-y-auto divide-y divide-github-border/30">
+      <div className="divide-y divide-github-border/30">
         {filteredItems.length > 0 ? (
           [...subfolders, ...markdownFiles].map((item) => (
             <FileListItem
@@ -174,9 +142,10 @@ export function CategoryPage({
         )}
       </div>
 
+      </div>
       {/* Footer info */}
-      <div className="pt-4 text-center text-[11px] text-github-muted border-t border-github-border/20 mt-4">
-        {folderPath}
+      <div className="mt-auto pt-4 text-right text-[11px] text-github-muted border-t border-github-border/20">
+        {folderCount + fileCount} items
       </div>
     </div>
   );

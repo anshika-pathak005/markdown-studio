@@ -2,7 +2,6 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { PythonApi } from './services/python-api';
 import { useApp } from './hooks/useApp';
 import { WelcomePage } from './pages/WelcomePage';
-import { HomePage } from './pages/HomePage';
 import { CategoryPage } from './pages/CategoryPage';
 import { EditorPage } from './pages/EditorPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -95,7 +94,7 @@ export default function App() {
         setFolderItems(res.items);
         setFileCount(res.file_count);
         setFolderCount(res.folder_count);
-        setCurrentFolder(path, res.breadcrumbs);
+        setCurrentFolder(res.folder_path || path, res.breadcrumbs);
       } else {
         showToast(res.error || 'Failed to open folder', 'error');
       }
@@ -104,12 +103,17 @@ export default function App() {
     }
   }, [sortBy, setCurrentFolder, showToast]);
 
+  useEffect(() => {
+    if (state.view === "home" && state.workspace) void loadFolder(state.workspace.path);
+  }, [state.view, state.workspace, loadFolder]);
+
   // Open a file helper
   const handleOpenFile = useCallback(async (path: string) => {
     try {
       const res = await PythonApi.openFile(path);
       if (res.success && res.document) {
         setDocument(res.document, res.breadcrumbs || [], res.sidebar_items || []);
+        setFolderItems(prev => [...prev]);
         // Refresh recent files
         const init = await PythonApi.getInitialState();
         if (init.recent_files) setRecentFiles(init.recent_files);
@@ -233,10 +237,12 @@ export default function App() {
       const res = await PythonApi.deleteItem(deleteTarget.path, deleteTarget.isFile);
       if (res.success) {
         showToast(`Deleted ${deleteTarget.name}`, 'success');
-        if (state.currentFolderPath) {
+        if (state.view === "editor" && state.breadcrumbs.at(-2)) {
+          loadFolder(state.breadcrumbs.at(-2)!.path);
+        } else if (state.currentFolderPath) {
           loadFolder(state.currentFolderPath);
         } else if (state.view === 'editor') {
-          if (state.breadcrumbs.length > 2) {
+          if (state.breadcrumbs.length > 1) {
             loadFolder(state.breadcrumbs[state.breadcrumbs.length - 2].path);
           } else {
             setView('home');
@@ -280,8 +286,8 @@ export default function App() {
   };
 
   // Active folder for new items dialog
-  const activeFolderPath = state.currentFolderPath || state.workspace?.path || '';
-  const activeFolderName = folderName || state.workspace?.display_name || 'Workspace';
+  const activeFolderPath = (state.view === "editor" ? state.breadcrumbs.at(-2)?.path : state.currentFolderPath) || state.workspace?.path || '';
+  const activeFolderName = (state.view === "editor" ? state.breadcrumbs.at(-2)?.name : folderName) || state.workspace?.display_name || 'Workspace';
 
   return (
     <div className="flex flex-col h-screen w-screen overflow-hidden bg-github-bg text-github-text">
@@ -298,8 +304,9 @@ export default function App() {
       />
 
       <div className="studio-shell">
-        <WorkspaceRail workspace={state.workspace} view={state.view} activePath={state.document?.path || state.currentFolderPath || undefined}
-          onHome={handleBackToProjects} onWorkspace={() => { setCurrentFolder(null); refreshWorkspace(); }}
+        <WorkspaceRail workspace={state.workspace} view={state.view} activePath={state.document?.path || state.currentFolderPath || state.workspace?.path}
+          onHome={handleBackToProjects} onWorkspace={() => { if (state.workspace) loadFolder(state.workspace.path); }}
+          onNewFile={() => setFileDialogOpen(true)} onNewFolder={() => setFolderDialogOpen(true)} treeRevision={folderItems}
           onSearch={() => setSearchDialogOpen(true)} onSettings={() => setView('settings')}
           onFolder={loadFolder} onFile={handleOpenFile} />
       <main className="studio-content">
@@ -312,35 +319,6 @@ export default function App() {
           onOpenRecent={handleOpenRecentWorkspace}
           onRemoveRecent={handleRemoveRecent}
           onOpenSettings={() => setView('settings')}
-        />
-      )}
-
-      {state.view === 'home' && state.workspace && (
-        <HomePage
-          workspace={state.workspace}
-          recentFiles={recentFiles.filter(file => file.path.toLowerCase().replace(/\\/g, "/").startsWith(state.workspace!.path.toLowerCase().replace(/\\/g, "/").replace(/\/$/, "") + "/"))}
-          onOpenCategory={(path) => loadFolder(path)}
-          onOpenFile={handleOpenFile}
-          onSearch={() => setSearchDialogOpen(true)}
-          onNewCategory={() => {
-            setCurrentFolder(null);
-            setFolderDialogOpen(true);
-          }}
-          onImportFolder={handleImportFolder}
-          onNewFile={() => {
-            setCurrentFolder(null);
-            setFileDialogOpen(true);
-          }}
-          onBackToProjects={handleBackToProjects}
-          onOpenSettings={() => setView('settings')}
-          onRenameCategory={(cat) =>
-            setRenameTarget({ path: cat.path, name: cat.name, isFile: false })
-          }
-          onDeleteCategory={(cat) =>
-            setDeleteTarget({ path: cat.path, name: cat.name, isFile: false })
-          }
-          onRevealCategory={(cat) => PythonApi.revealInExplorer(cat.path)}
-          onRevealWorkspace={() => state.workspace && PythonApi.revealInExplorer(state.workspace.path)}
         />
       )}
 
@@ -363,7 +341,7 @@ export default function App() {
             }
           }}
           onGoBack={() => {
-            if (state.breadcrumbs.length <= 2) {
+            if (state.breadcrumbs.length <= 1) {
               setView('home');
               refreshWorkspace();
             } else {
@@ -405,7 +383,7 @@ export default function App() {
             }
           }}
           onGoBack={() => {
-            if (state.breadcrumbs.length > 2) {
+            if (state.breadcrumbs.length > 1) {
               loadFolder(state.breadcrumbs[state.breadcrumbs.length - 2].path);
             } else {
               setView('home');
@@ -477,6 +455,7 @@ export default function App() {
         templates={state.templates}
         onCreated={(doc, bcs) => {
           setDocument(doc, bcs);
+          setFolderItems(prev => [...prev]);
           showToast(`Created ${doc.name}`, 'success');
         }}
       />
@@ -488,7 +467,9 @@ export default function App() {
         currentFolderName={activeFolderName}
         onCreated={() => {
           showToast('Folder created', 'success');
-          if (state.currentFolderPath) {
+          if (state.view === "editor" && state.breadcrumbs.at(-2)) {
+            loadFolder(state.breadcrumbs.at(-2)!.path);
+          } else if (state.currentFolderPath) {
             loadFolder(state.currentFolderPath);
           } else if (state.workspace) {
             refreshWorkspace();
