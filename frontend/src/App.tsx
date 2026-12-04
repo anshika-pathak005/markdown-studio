@@ -1,3 +1,5 @@
+import { FilePlus, FolderPlus, Pencil, Trash2, Copy } from 'lucide-react';
+import { ContextMenu } from './components/common/ContextMenu';
 import React, { useEffect, useState, useCallback } from 'react';
 import { PythonApi } from './services/python-api';
 import { useApp } from './hooks/useApp';
@@ -39,6 +41,8 @@ export default function App() {
   const [sortBy, setSortBy] = useState('recently_modified');
   const [defaultWorkspaceBase, setDefaultWorkspaceBase] = useState('');
 
+  const [menu, setMenu] = useState<{item: FileItem; x:number; y:number} | null>(null);
+  const [creationTarget, setCreationTarget] = useState<{path:string; name:string} | null>(null);
   // Dialog states
   const [isWorkspaceDialogOpen, setWorkspaceDialogOpen] = useState(false);
   const [isFileDialogOpen, setFileDialogOpen] = useState(false);
@@ -236,6 +240,7 @@ export default function App() {
     try {
       const res = await PythonApi.deleteItem(deleteTarget.path, deleteTarget.isFile);
       if (res.success) {
+        setFolderItems(prev => [...prev]);
         showToast(`Deleted ${deleteTarget.name}`, 'success');
         if (state.view === "editor" && state.breadcrumbs.at(-2)) {
           loadFolder(state.breadcrumbs.at(-2)!.path);
@@ -306,7 +311,7 @@ export default function App() {
       <div className="studio-shell">
         <WorkspaceRail workspace={state.workspace} view={state.view} activePath={state.document?.path || state.currentFolderPath || state.workspace?.path}
           onHome={handleBackToProjects} onWorkspace={() => { if (state.workspace) loadFolder(state.workspace.path); }}
-          onNewFile={() => setFileDialogOpen(true)} onNewFolder={() => setFolderDialogOpen(true)} treeRevision={folderItems}
+          onItemMenu={(item,x,y)=>setMenu({item,x,y})} onNewFile={() => {setCreationTarget(null);setFileDialogOpen(true);}} onNewFolder={() => {setCreationTarget(null);setFolderDialogOpen(true);}} treeRevision={folderItems}
           onSearch={() => setSearchDialogOpen(true)} onSettings={() => setView('settings')}
           onFolder={loadFolder} onFile={handleOpenFile} />
       <main className="studio-content">
@@ -350,8 +355,8 @@ export default function App() {
           }}
           onOpenFile={handleOpenFile}
           onOpenFolder={(path) => loadFolder(path)}
-          onNewFile={() => setFileDialogOpen(true)}
-          onNewFolder={() => setFolderDialogOpen(true)}
+          onNewFile={() => {setCreationTarget(null);setFileDialogOpen(true);}}
+          onNewFolder={() => {setCreationTarget(null);setFolderDialogOpen(true);}}
           onRename={(item) =>
             setRenameTarget({ path: item.path, name: item.name, isFile: !item.is_directory })
           }
@@ -400,7 +405,7 @@ export default function App() {
               isFile: true,
             })
           }
-          onNewFile={() => setFileDialogOpen(true)}
+          onNewFile={() => {setCreationTarget(null);setFileDialogOpen(true);}}
         />
       )}
 
@@ -434,6 +439,15 @@ export default function App() {
 
       </main>
       </div>
+      {menu && <ContextMenu position={menu} onClose={()=>setMenu(null)} items={[
+        ...(menu.item.is_directory ? [
+          {label:'New File',icon:<FilePlus size={15}/>,onClick:()=>{setCreationTarget(menu.item);setFileDialogOpen(true);}},
+          {label:'New Folder',icon:<FolderPlus size={15}/>,onClick:()=>{setCreationTarget(menu.item);setFolderDialogOpen(true);}},
+        ] : []),
+        {label:'Rename',icon:<Pencil size={15}/>,onClick:()=>setRenameTarget({path:menu.item.path,name:menu.item.name,isFile:!menu.item.is_directory})},
+        ...(!menu.item.is_directory ? [{label:'Copy Relative Path',icon:<Copy size={15}/>,onClick:async()=>{const root=state.workspace?.path;if(!root)return;const relative=menu.item.path.replace(/\\/g,'/').slice(root.replace(/\\/g,'/').replace(/\/$/,'').length+1);try{await navigator.clipboard.writeText(relative);showToast('Relative path copied','success');}catch{showToast('Could not copy relative path','error');}}}] : []),
+        {label:'Delete',icon:<Trash2 size={15}/>,danger:true,divider:true,onClick:()=>setDeleteTarget({path:menu.item.path,name:menu.item.name,isFile:!menu.item.is_directory})}
+      ]}/>}
       {/* Global Dialogs */}
       <CreateWorkspaceDialog
         isOpen={isWorkspaceDialogOpen}
@@ -449,9 +463,9 @@ export default function App() {
 
       <CreateFileDialog
         isOpen={isFileDialogOpen}
-        onClose={() => setFileDialogOpen(false)}
-        currentFolderPath={activeFolderPath}
-        currentFolderName={activeFolderName}
+        onClose={() => {setFileDialogOpen(false);setCreationTarget(null);}}
+        currentFolderPath={creationTarget?.path || activeFolderPath}
+        currentFolderName={creationTarget?.name || activeFolderName}
         templates={state.templates}
         onCreated={(doc, bcs) => {
           setDocument(doc, bcs);
@@ -462,10 +476,11 @@ export default function App() {
 
       <CreateFolderDialog
         isOpen={isFolderDialogOpen}
-        onClose={() => setFolderDialogOpen(false)}
-        currentFolderPath={activeFolderPath}
-        currentFolderName={activeFolderName}
+        onClose={() => {setFolderDialogOpen(false);setCreationTarget(null);}}
+        currentFolderPath={creationTarget?.path || activeFolderPath}
+        currentFolderName={creationTarget?.name || activeFolderName}
         onCreated={() => {
+          setFolderItems(prev => [...prev]);
           showToast('Folder created', 'success');
           if (state.view === "editor" && state.breadcrumbs.at(-2)) {
             loadFolder(state.breadcrumbs.at(-2)!.path);
@@ -484,7 +499,10 @@ export default function App() {
           itemPath={renameTarget.path}
           itemName={renameTarget.name}
           isFile={renameTarget.isFile}
-          onRenamed={() => {
+          onRenamed={(newPath) => {
+            setFolderItems(prev => [...prev]);
+            if (state.view === "editor" && state.document?.path === renameTarget.path) { void handleOpenFile(newPath); return; }
+            if (!renameTarget.isFile && state.currentFolderPath === renameTarget.path) { void loadFolder(newPath); return; }
             showToast('Renamed item', 'success');
             if (state.currentFolderPath) {
               loadFolder(state.currentFolderPath);
@@ -501,7 +519,7 @@ export default function App() {
           onClose={() => setDeleteTarget(null)}
           onConfirm={handleConfirmDelete}
           title={`Delete ${deleteTarget.isFile ? 'File' : 'Folder'}`}
-          message={`Are you sure you want to delete "${deleteTarget.name}"? This action cannot be undone.`}
+          message={`Are you sure you want to delete "${deleteTarget.name}"? This item will be moved to the Recycle Bin.`}
           confirmLabel="Delete"
           danger={true}
         />

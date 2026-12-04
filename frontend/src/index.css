@@ -385,3 +385,17 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .studio-scroller-anchor { position:absolute; right:8px; bottom:8px; z-index:30; }
 .studio-scroller-anchor.editing { bottom:60px; }
 .studio-scroller-anchor > div { position:static; }
+
+/* Explorer row actions */
+.studio-tree-more { flex-shrink:0; opacity:0; padding:2px; border-radius:4px; }
+.studio-tree-row:hover > .studio-tree-more, .studio-tree-row:focus-within > .studio-tree-more { opacity:1; }
+.studio-tree-more:hover { background:#383838; }
+
+/* Shared themed dropdowns and tooltips */
+.studio-select-trigger { display:inline-flex; align-items:center; justify-content:space-between; gap:10px; text-align:left; min-height:30px; }
+.studio-select-trigger[aria-expanded=true], .studio-select-trigger:focus-visible { border-color:#7C3AED; outline:none; }
+.studio-select-menu { z-index:10000; background:#181818; color:#F5F5F5; border:1px solid #333; border-radius:7px; padding:4px; overflow:auto; box-shadow:0 8px 24px #0008; box-sizing:border-box; }
+.studio-select-option { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:32px; padding:6px 9px; border-radius:4px; font-size:12px; cursor:pointer; }
+.studio-select-option.is-hover { background:#252525; }
+.studio-select-option.is-selected { color:#c4a5ff; }
+.studio-themed-tooltip { position:fixed; z-index:10001; pointer-events:none; background:#181818; color:#F5F5F5; border:1px solid #333; border-radius:5px; padding:6px 9px; font-size:12px; max-width:min(360px,90vw); overflow-wrap:anywhere; box-shadow:0 4px 12px #0008; }

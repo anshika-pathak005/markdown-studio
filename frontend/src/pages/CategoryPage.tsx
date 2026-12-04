@@ -1,3 +1,4 @@
+import ThemedSelect from "../components/common/ThemedSelect";
 import React, { useState } from 'react';
 import {
   Search,
@@ -111,7 +112,7 @@ export function CategoryPage({
         </div>
       </div>
 
-      <div className="flex items-center justify-end gap-2"><input aria-label="Filter files" placeholder="Filter files..." value={filterText} onChange={e=>setFilterText(e.target.value)} className="bg-github-card border border-github-border rounded px-3 py-1 text-xs"/><select aria-label="Sort files" value={sortBy} onChange={e=>onChangeSort(e.target.value)} className="bg-github-card border border-github-border rounded px-2 py-1 text-xs">{Object.entries(sortOptions).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></div>
+      <div className="flex items-center justify-end gap-2 mb-3"><input aria-label="Filter files" placeholder="Filter files..." value={filterText} onChange={e=>setFilterText(e.target.value)} className="bg-github-card border border-github-border rounded px-3 py-1 text-xs"/><ThemedSelect aria-label="Sort files" value={sortBy} onChange={e=>onChangeSort(e.target.value)} className="bg-github-card border border-github-border rounded px-2 py-1 text-xs">{Object.entries(sortOptions).map(([key,label])=><option key={key} value={key}>{label}</option>)}</ThemedSelect></div>
       <div className="studio-file-table">
       <div className="studio-file-grid studio-file-header"><span>Name</span><span>Type</span><span>Last Modified</span><span/></div>
       {/* Items Container */}

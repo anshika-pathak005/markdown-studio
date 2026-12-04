@@ -1,3 +1,4 @@
+import ThemedSelect from "../components/common/ThemedSelect";
 import React, { useState } from 'react';
 import {
   ArrowLeft,
@@ -241,7 +242,7 @@ export function SettingsPage({
                   <label className="block text-xs font-semibold text-github-secondaryText uppercase tracking-wider mb-2">
                     Font Family
                   </label>
-                  <select
+                  <ThemedSelect
                     className="w-full bg-github-bg border border-github-border rounded-lg px-3 py-2 text-xs text-github-text focus:outline-none focus:border-github-blue cursor-pointer"
                     value={formData.font_family}
                     onChange={(e) => handleChange('font_family', e.target.value)}
@@ -251,7 +252,7 @@ export function SettingsPage({
                     <option value="'JetBrains Mono', Consolas, monospace">JetBrains Mono</option>
                     <option value="'Cascadia Code', Consolas, monospace">Cascadia Code</option>
                     <option value="ui-monospace, SFMono-Regular, Menlo, monospace">System Monospace</option>
-                  </select>
+                  </ThemedSelect>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -273,7 +274,7 @@ export function SettingsPage({
                     <label className="block text-xs font-semibold text-github-secondaryText uppercase tracking-wider mb-2">
                       Tab Indentation (Spaces)
                     </label>
-                    <select
+                    <ThemedSelect
                       className="w-full bg-github-bg border border-github-border rounded-lg px-3 py-2 text-xs text-github-text focus:outline-none focus:border-github-blue cursor-pointer"
                       value={formData.tab_size}
                       onChange={(e) => handleChange('tab_size', parseInt(e.target.value) || 4)}
@@ -281,7 +282,7 @@ export function SettingsPage({
                       <option value={2}>2 spaces</option>
                       <option value={4}>4 spaces (Standard)</option>
                       <option value={8}>8 spaces</option>
-                    </select>
+                    </ThemedSelect>
                   </div>
                 </div>
 
@@ -332,7 +333,7 @@ export function SettingsPage({
                     <label className="block text-xs font-semibold text-github-secondaryText uppercase tracking-wider mb-2">
                       Default Document Open Mode
                     </label>
-                    <select
+                    <ThemedSelect
                       value={formData.default_open_mode}
                       onChange={(e) => handleChange('default_open_mode', e.target.value)}
                       className="w-full bg-github-bg border border-github-border rounded-lg px-3 py-2 text-xs text-github-text focus:outline-none focus:border-github-blue cursor-pointer"
@@ -340,14 +341,14 @@ export function SettingsPage({
                       <option value="preview">Preview Mode (Recommended)</option>
                       <option value="code">Source Code (Read-Only)</option>
                       <option value="edit">Direct Editing</option>
-                    </select>
+                    </ThemedSelect>
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-github-secondaryText uppercase tracking-wider mb-2">
                       Default File Sorting
                     </label>
-                    <select
+                    <ThemedSelect
                       value={formData.default_sort}
                       onChange={(e) => handleChange('default_sort', e.target.value)}
                       className="w-full bg-github-bg border border-github-border rounded-lg px-3 py-2 text-xs text-github-text focus:outline-none focus:border-github-blue cursor-pointer"
@@ -356,7 +357,7 @@ export function SettingsPage({
                       <option value="recently_created">Recently Created</option>
                       <option value="alpha_az">Name A-Z</option>
                       <option value="alpha_za">Name Z-A</option>
-                    </select>
+                    </ThemedSelect>
                   </div>
                 </div>
 

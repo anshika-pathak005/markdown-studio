@@ -1,9 +1,10 @@
+import ThemedSelect from "../common/ThemedSelect";
 import { useState } from 'react';
 import { Dialog } from '../common/Dialog';
 import { Button } from '../common/Button';
 import { PythonApi } from '../../services/python-api';
 import { DocumentData, BreadcrumbItem } from '../../types';
-import { ChevronDown, Folder } from 'lucide-react';
+import { Folder } from 'lucide-react';
 
 interface CreateFileDialogProps {
   isOpen: boolean;
@@ -30,7 +31,8 @@ export function CreateFileDialog({
   const handleCreate = async () => {
     let fileName = name.trim();
     if (!fileName) { setError('File name is required.'); return; }
-    if (!fileName.endsWith('.md')) fileName += '.md';
+    if (loading) return;
+    if (!fileName.toLowerCase().endsWith('.md')) fileName += '.md';
     setError('');
     setLoading(true);
     try {
@@ -51,7 +53,7 @@ export function CreateFileDialog({
     <Dialog isOpen={isOpen} onClose={onClose} title="Create New File">
       <div className="space-y-4">
         <div>
-          <label className="block text-xs font-medium text-github-secondaryText uppercase tracking-wide mb-1.5">
+          <label className="block text-sm font-medium text-github-secondaryText mb-1.5">
             File Name
           </label>
           <input
@@ -64,20 +66,20 @@ export function CreateFileDialog({
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-github-secondaryText uppercase tracking-wide mb-1.5">
+          <label className="block text-sm font-medium text-github-secondaryText mb-1.5">
             Save Location
           </label>
           <div className="flex items-center gap-2 bg-github-bg border border-github-border rounded-md px-3 py-2">
             <Folder size={14} className="text-github-muted flex-shrink-0" />
             <span className="text-github-text text-sm flex-1 truncate">{currentFolderName}</span>
-            <ChevronDown size={14} className="text-github-muted flex-shrink-0" />
+
           </div>
         </div>
         <div>
-          <label className="block text-xs font-medium text-github-secondaryText uppercase tracking-wide mb-1.5">
+          <label className="block text-sm font-medium text-github-secondaryText mb-1.5">
             Template
           </label>
-          <select
+          <ThemedSelect
             className="w-full bg-github-bg border border-github-border rounded-md px-3 py-2 text-github-text text-sm focus:outline-none focus:ring-1 focus:ring-github-blue"
             value={template}
             onChange={e => setTemplate(e.target.value)}
@@ -85,7 +87,7 @@ export function CreateFileDialog({
             {templates.map(t => (
               <option key={t} value={t}>{t}</option>
             ))}
-          </select>
+          </ThemedSelect>
         </div>
         {error && <p className="text-github-dangerText text-xs">{error}</p>}
         <div className="flex justify-end gap-2 pt-1">

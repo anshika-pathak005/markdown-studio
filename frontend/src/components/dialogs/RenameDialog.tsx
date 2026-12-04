@@ -46,7 +46,7 @@ export function RenameDialog({
     <Dialog isOpen={isOpen} onClose={onClose} title={`Rename ${isFile ? 'File' : 'Folder'}`}>
       <div className="space-y-4">
         <div>
-          <label className="block text-xs font-medium text-github-secondaryText uppercase tracking-wide mb-1.5">
+          <label className="block text-sm font-medium text-github-secondaryText mb-1.5">
             New Name
           </label>
           <input

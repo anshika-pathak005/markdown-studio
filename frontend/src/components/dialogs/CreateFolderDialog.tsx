@@ -45,7 +45,7 @@ export function CreateFolderDialog({
     <Dialog isOpen={isOpen} onClose={onClose} title="Create New Folder">
       <div className="space-y-4">
         <div>
-          <label className="block text-xs font-medium text-github-secondaryText uppercase tracking-wide mb-1.5">
+          <label className="block text-sm font-medium text-github-secondaryText mb-1.5">
             Folder Name
           </label>
           <input
@@ -58,7 +58,7 @@ export function CreateFolderDialog({
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-github-secondaryText uppercase tracking-wide mb-1.5">
+          <label className="block text-sm font-medium text-github-secondaryText mb-1.5">
             Location
           </label>
           <div className="flex items-center gap-2 bg-github-bg border border-github-border rounded-md px-3 py-2">

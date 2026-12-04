@@ -68,7 +68,7 @@ export function CreateWorkspaceDialog({
     <Dialog isOpen={isOpen} onClose={onClose} title="Create Folder">
       <div className="space-y-4">
         <div>
-          <label className="block text-xs font-medium text-github-secondaryText uppercase tracking-wide mb-1.5">
+          <label className="block text-sm font-medium text-github-secondaryText mb-1.5">
             Folder Name
           </label>
           <input
@@ -85,7 +85,7 @@ export function CreateWorkspaceDialog({
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-github-secondaryText uppercase tracking-wide mb-1.5">
+          <label className="block text-sm font-medium text-github-secondaryText mb-1.5">
             Parent Location
           </label>
           <div className="flex gap-2">
