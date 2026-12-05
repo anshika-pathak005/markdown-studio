@@ -23,6 +23,7 @@ import { MarkdownPreview } from '../components/preview/MarkdownPreview';
 import { MarkdownEditor } from '../components/editor/MarkdownEditor';
 import { EditorToolbar } from '../components/editor/EditorToolbar';
 import { PageScroller } from '../components/editor/PageScroller';
+import { Dialog } from '../components/common/Dialog';
 import { useEditor } from '../hooks/useEditor';
 
 interface EditorPageProps {
@@ -34,6 +35,9 @@ interface EditorPageProps {
   onNavigateBreadcrumb: (path: string) => void;
   onGoBack: () => void;
   onOpenFile: (path: string) => void;
+  onLinkedDocument: (result: any) => void;
+  anchorTarget?: string;
+  onAnchorTarget: (anchor: string) => void;
   onSaveFile: (path: string, content: string) => Promise<boolean>;
   onExport: (format: string) => void;
   onDeleteFile: () => void;
@@ -48,7 +52,7 @@ export function EditorPage({
   settings,
   onNavigateBreadcrumb,
   onGoBack,
-  onOpenFile,
+  onOpenFile, onLinkedDocument, anchorTarget, onAnchorTarget,
   onSaveFile,
   onExport,
   onDeleteFile,
@@ -95,7 +99,11 @@ export function EditorPage({
       if (e.key === 'Escape' && findOpen) { e.preventDefault(); setFindOpen(false); }
     }; window.addEventListener('keydown',handler); return () => window.removeEventListener('keydown',handler);
   },[findOpen]);
-  useEffect(() => { if (searchTarget) { switchTab('code'); setQuery(searchTarget.query); setFindOpen(true); setIndex(0); } },[searchTarget?.stamp]);
+  const pendingSearch = useRef<{line:number;query:string;stamp:number} | null>(null);
+  useEffect(() => {
+    pendingSearch.current = searchTarget || null;
+    if (searchTarget) { switchTab('preview'); setQuery(searchTarget.query); setMatchCase(false); setWhole(false); setFindOpen(true); setIndex(0); }
+  },[searchTarget?.stamp]);
   useEffect(() => {
     if (!findOpen || !query) { setCount(0); return; }
     const escaped = query.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
@@ -104,8 +112,28 @@ export function EditorPage({
       const root = previewContainerRef.current; if (!root) return;
       const walker = window.document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
       const ranges: Range[] = []; let node: Node | null;
-      while ((node = walker.nextNode())) { if (node.parentElement?.closest('button')) continue; for (const m of (node.textContent || '').matchAll(regex)) { const r=window.document.createRange(); r.setStart(node,m.index!); r.setEnd(node,m.index!+m[0].length); ranges.push(r); } }
-      setCount(ranges.length); const current = ranges[index % ranges.length];
+      while ((node = walker.nextNode())) { if (node.parentElement?.closest('button,style,script')) continue; for (const m of (node.textContent || '').matchAll(regex)) { const r=window.document.createRange(); r.setStart(node,m.index!); r.setEnd(node,m.index!+m[0].length); ranges.push(r); } }
+      setCount(ranges.length);
+      let activeIndex = index;
+      const target = pendingSearch.current;
+      if (target && query === target.query && !matchCase && !whole) {
+        const distance = (r:Range) => {
+          const el = r.startContainer.parentElement?.closest('[data-source-line]');
+          if (!el) return Infinity;
+          const start = Number(el.getAttribute('data-source-line'));
+          const end = Number(el.getAttribute('data-source-end') || start);
+          return target.line < start ? start-target.line : target.line > end ? target.line-end : 0;
+        };
+        if (ranges.length) {
+          activeIndex = ranges.reduce((best,r,i)=>distance(r)<distance(ranges[best])?i:best,0);
+          setIndex(activeIndex);
+        } else {
+          const blocks = Array.from(root.querySelectorAll('[data-source-line]'));
+          blocks.find(el=>Number(el.getAttribute('data-source-line'))===target.line)?.scrollIntoView({block:'center'});
+        }
+        pendingSearch.current = null;
+      }
+      const current = ranges[activeIndex % ranges.length];
       const highlights = (CSS as any).highlights; const HighlightClass = (window as any).Highlight;
       if (highlights && HighlightClass) { highlights.set('studio-find',new HighlightClass(...ranges)); if(current) highlights.set('studio-find-current',new HighlightClass(current)); }
       if (current) current.startContainer.parentElement?.scrollIntoView({block:'center'});
@@ -114,8 +142,36 @@ export function EditorPage({
     const ta = mode === 'code' ? codeTextareaRef.current : textareaRef.current; if (!ta) return;
     const matches = Array.from(ta.value.matchAll(regex)); setCount(matches.length);
     const m = matches[index % matches.length]; if(m) { ta.setSelectionRange(m.index!,m.index!+m[0].length); ta.scrollTop = Math.max(0,ta.value.slice(0,m.index).split('\n').length * fontSize * 1.6 - ta.clientHeight/2); }
-  },[findOpen,query,matchCase,whole,index,mode,document.content,editContent,fontSize]);
-  useEffect(() => { if (!searchTarget || mode !== 'code') return; const ta=codeTextareaRef.current; if(!ta) return; const offset=ta.value.split('\n').slice(0,searchTarget.line-1).reduce((n,l)=>n+l.length+1,0); const pos=ta.value.toLowerCase().indexOf(searchTarget.query.toLowerCase(),offset); if(pos>=0) { ta.setSelectionRange(pos,pos+searchTarget.query.length); ta.scrollTop=Math.max(0,(searchTarget.line-1)*fontSize*1.6-ta.clientHeight/2); } },[searchTarget?.stamp,mode]);
+  },[findOpen,query,matchCase,whole,index,mode,document.content,editContent,fontSize,searchTarget?.stamp]);
+  const [linkDialog,setLinkDialog] = useState<any>(null);
+  const [parents,setParents] = useState(false);
+  const [zoom,setZoom] = useState(0);
+  const [creating,setCreating] = useState(false);
+  const scrollAnchor = (id:string) => {
+    const el = Array.from(previewContainerRef.current?.querySelectorAll('[id]') || []).find(e=>e.id===id);
+    if(el) el.scrollIntoView({block:'start'});
+    else setLinkDialog({kind:'error',error:'Section not found: '+id});
+  };
+  useEffect(()=>{if(anchorTarget && mode==='preview'){const timer=setTimeout(()=>{scrollAnchor(anchorTarget);onAnchorTarget('');},100);return ()=>clearTimeout(timer);}},[anchorTarget,document.path,mode]);
+  const resolveLink = async (href:string) => (window.pywebview?.api as any)?.resolve_link(document.path,href);
+  const loadImage = React.useCallback(async (src:string) => {
+    if(/^https?:\/\//i.test(src)) return src;
+    try {const r=await (window.pywebview?.api as any)?.resolve_link(document.path,src);return r?.kind==='image'?r.url:undefined;}catch{return undefined;}
+  },[document.path]);
+  const followLink = async (href:string) => {
+    try {
+      if(href.startsWith('#')) {scrollAnchor(decodeURIComponent(href.slice(1)));return;}
+      const r=await resolveLink(href);
+      if(r?.kind==='file'){onAnchorTarget(r.anchor || '');onOpenFile(r.path);}
+      else if(r?.kind==='external') return;
+      else {setParents(false);setZoom(0);setLinkDialog(r || {kind:'error',error:'Desktop API unavailable'});}
+    } catch(e){setLinkDialog({kind:'error',error:String(e)});}
+  };
+  const createLinked = async () => {
+    setCreating(true);
+    try {const r=await (window.pywebview?.api as any)?.create_linked_file(document.path,linkDialog.path,parents);if(r?.success && r.document){setLinkDialog(null);onLinkedDocument(r);}else setLinkDialog({...linkDialog,error:r?.error || 'Creation failed'});}
+    catch(e){setLinkDialog({...linkDialog,error:String(e)});}finally{setCreating(false);}
+  };
   const handleSave = async () => {
     setSaving(true);
     const success = await onSaveFile(document.path, editContent);
@@ -157,6 +213,9 @@ export function EditorPage({
 
   return (
     <div className="studio-editor-page flex-1 flex h-full overflow-hidden bg-github-bg select-none">
+      <Dialog isOpen={!!linkDialog} onClose={()=>{if(!creating)setLinkDialog(null)}} title={linkDialog?.kind==='missing'?'File does not exist':linkDialog?.kind==='image'?linkDialog.name:linkDialog?.error==='Link outside workspace'?'Link outside workspace':'Link error'} maxWidth={linkDialog?.kind==='image'?'max-w-5xl':'max-w-md'}>
+        {linkDialog?.kind==='missing' ? <div className="space-y-3 text-sm"><p>Would you like to create the linked file?</p><div>File Name</div><div className="bg-github-bg p-2 rounded">{linkDialog.name}</div><div>Target Location</div><div className="bg-github-bg p-2 rounded break-all">{linkDialog.path}</div><label className="flex gap-2"><input type="checkbox" checked={parents} onChange={e=>setParents(e.target.checked)}/>Create parent folders if they don't exist</label>{linkDialog.error && <p>{linkDialog.error}</p>}<div className="flex justify-end gap-3"><button disabled={creating} onClick={()=>setLinkDialog(null)}>Cancel</button><button disabled={creating} className="bg-[#7C3AED] rounded px-3 py-2" onClick={createLinked}>Create File</button></div></div> : linkDialog?.kind==='image' ? <><div className="overflow-auto max-h-[65vh] flex justify-center"><img src={linkDialog.url} style={zoom?{width:zoom+'%',maxWidth:'none',objectFit:'contain'}:{maxHeight:'65vh',maxWidth:'100%',objectFit:'contain'}}/></div><div className="flex justify-center gap-4 p-3"><button onClick={()=>setZoom(z=>Math.max(25,(z||100)-25))}>−</button><span>{zoom?zoom+'%':'Fit'}</span><button onClick={()=>setZoom(z=>Math.min(400,(z||100)+25))}>+</button><button onClick={()=>setZoom(0)}>Fit to Window</button></div></> : <div className="space-y-3 text-sm"><p>{linkDialog?.error}</p><button onClick={()=>setLinkDialog(null)}>OK</button></div>}
+      </Dialog>
       {/* Main Document Content Area */}
       <div className="relative flex-1 flex flex-col h-full min-w-0 bg-github-bg">
         <div className="studio-breadcrumb"><Breadcrumb items={breadcrumbs} onNavigate={onNavigateBreadcrumb} onBack={onGoBack}/></div>
@@ -177,6 +236,8 @@ export function EditorPage({
           {mode === 'preview' && (
             <MarkdownPreview
               content={document.content}
+              onLink={followLink}
+              onImage={loadImage}
               fontSize={fontSize}
               containerRef={previewContainerRef}
             />

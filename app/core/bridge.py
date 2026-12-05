@@ -317,6 +317,59 @@ class ApiBridge:
             logger.error(f"create_file error: {e}", exc_info=True)
             return {"success": False, "error": str(e)}
 
+    def _link_path(self, source, target):
+        from urllib.parse import unquote
+        ws = self._workspace_service.current_workspace
+        if not ws:
+            raise ValueError("No active workspace")
+        root = ws.path.resolve()
+        origin = Path(source).resolve()
+        if not origin.is_relative_to(root):
+            raise PermissionError("Link outside workspace")
+        dest = (origin.parent / unquote(target)).resolve()
+        if not dest.is_relative_to(root):
+            raise PermissionError("Link outside workspace")
+        return dest
+
+    def resolve_link(self, source, target):
+        import base64
+        import mimetypes
+        import webbrowser
+        from urllib.parse import urlsplit, unquote
+        try:
+            if target.lower().startswith(("https://", "http://")):
+                webbrowser.open(target)
+                return {"kind": "external"}
+            raw, _, anchor = target.partition("#")
+            dest = self._link_path(source, raw) if raw else self._link_path(source, Path(source).name)
+            suffix = dest.suffix.lower()
+            if suffix in (".md", ".markdown"):
+                return {"kind": "file" if dest.is_file() else "missing", "path": str(dest), "name": dest.name, "anchor": unquote(anchor)}
+            if suffix in (".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".ico") and dest.is_file():
+                if dest.stat().st_size > 30 * 1024 * 1024:
+                    raise ValueError("Image exceeds 30 MB")
+                mime = mimetypes.guess_type(str(dest))[0] or "image/png"
+                return {"kind": "image", "name": dest.name, "url": "data:" + mime + ";base64," + base64.b64encode(dest.read_bytes()).decode("ascii")}
+            raise ValueError("Unsupported or missing linked file")
+        except Exception as e:
+            return {"kind": "error", "error": str(e)}
+
+    def create_linked_file(self, source, target, parents):
+        try:
+            dest = self._link_path(source, target)
+            if dest.suffix.lower() not in (".md", ".markdown"):
+                raise ValueError("Only Markdown files can be created")
+            if parents:
+                dest.parent.mkdir(parents=True, exist_ok=True)
+            with dest.open("x", encoding="utf-8"):
+                pass
+            result = self.open_file(str(dest))
+            if result.get("document"):
+                result["document"]["is_new"] = True
+            return result
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
     def open_file(self, file_path_str: str) -> Dict[str, Any]:
         """Open and read a markdown file."""
         try:

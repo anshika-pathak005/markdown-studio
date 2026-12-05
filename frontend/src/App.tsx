@@ -78,6 +78,7 @@ export default function App() {
     loadInit();
   }, [initState]);
 
+  const [anchorTarget,setAnchorTarget] = useState('');
   // Refresh active workspace categories
   const refreshWorkspace = useCallback(async () => {
     if (!state.workspace) return;
@@ -383,6 +384,9 @@ export default function App() {
 
       {state.view === 'editor' && state.document && (
         <EditorPage
+          anchorTarget={anchorTarget}
+          onAnchorTarget={setAnchorTarget}
+          onLinkedDocument={(r) => {setDocument(r.document,r.breadcrumbs || [],r.sidebar_items || []);setFolderItems(prev=>[...prev]);}}
           searchTarget={searchTarget?.path === state.document.path ? searchTarget : null}
           document={state.document}
           breadcrumbs={state.breadcrumbs}

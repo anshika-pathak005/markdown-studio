@@ -15,6 +15,8 @@ import { Check, Copy } from 'lucide-react';
 
 interface MarkdownPreviewProps {
   content: string;
+  onLink?: (href: string) => void;
+  onImage?: (src: string) => Promise<string | undefined>;
   fontSize?: number;
   containerRef?: React.RefObject<HTMLDivElement | null>;
 }
@@ -77,17 +79,70 @@ function PreBlock({ children, ...props }: any) {
   );
 }
 
-export function MarkdownPreview({ content, containerRef, fontSize }: MarkdownPreviewProps) {
+function LocalImage({src, alt, onLink, onImage}: any) {
+  const [url, setUrl] = useState<string>();
+  React.useEffect(() => { let live = true; setUrl(undefined); if(src) onImage?.(src).then((v:string|undefined)=>{if(live)setUrl(v)}); return ()=>{live=false}; }, [src,onImage]);
+  return <img src={url} alt={alt} style={{cursor:'zoom-in'}} onClick={()=>onLink?.(src)} />;
+}
+
+export function MarkdownPreview({ content, containerRef, fontSize, onLink, onImage }: MarkdownPreviewProps) {
+  const ids = new Map<string, number>();
+  const heading = (Tag: any) => ({node, children, ...props}: any) => {
+    const plain = (n:any):string => n?.value || (n?.children || []).map(plain).join('');
+    const base = plain(node).toLowerCase().trim().replace(/[^\p{L}\p{N}\s_-]/gu,'').replace(/\s/g,'-');
+    const count = ids.get(base) || 0; ids.set(base,count+1);
+    return <Tag {...props} id={count ? `${base}-${count}` : base}>{children}</Tag>;
+  };
   return (
     <div
       ref={containerRef as any}
       style={{fontSize}}
-      className="markdown-body px-8 py-6 flex-1 overflow-auto h-full"
+      className="markdown-body studio-link-preview px-8 py-6 flex-1 overflow-auto h-full"
     >
+      <style>{`
+        .studio-link-preview a[href] { color: #A78BFA; text-decoration: underline; cursor: pointer; border-radius: 3px; }
+        .studio-link-preview a[href]:hover, .studio-link-preview a[href]:focus-visible { color: #C4B5FD; background: #281A40; }
+        .studio-link-preview [id] { scroll-margin-top: 16px; }
+      `}</style>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
+        urlTransform={(url)=>url}
+        rehypePlugins={[() => (tree:any) => {
+          // Convert only empty, explicitly allowed HTML anchors. Inline HTML
+          // arrives as separate opening and closing raw nodes.
+          const walk = (n: any) => {
+            if (n.type === 'element' && n.position?.start?.line) {
+              n.properties = {...n.properties, 'data-source-line': n.position.start.line, 'data-source-end': n.position.end.line};
+            }
+            if (!Array.isArray(n.children)) return;
+            const result: any[] = [];
+            for (let i = 0; i < n.children.length; i++) {
+              const c = n.children[i];
+              if (c.type === 'raw') {
+                const value = c.value.trim();
+                const complete = /^<a\s+id=["']([\w-]+)["']\s*>\s*<\/a>$/i.exec(value);
+                const opening = /^<a\s+id=["']([\w-]+)["']\s*>$/i.exec(value);
+                const next = n.children[i + 1];
+                const paired = opening && next?.type === 'raw' && /^<\/a>$/i.test(next.value.trim());
+                const id = complete?.[1] || (paired ? opening?.[1] : undefined);
+                if (id) {
+                  result.push({type:'element', tagName:'span', properties:{id}, children:[]});
+                  if (!complete && paired) i++;
+                  continue;
+                }
+              }
+              walk(c);
+              result.push(c);
+            }
+            n.children = result;
+          };
+          walk(tree);
+        }]}
         components={{
           pre: PreBlock,
+          h1: heading('h1'), h2: heading('h2'), h3: heading('h3'), h4: heading('h4'), h5: heading('h5'), h6: heading('h6'),
+          a: ({node,href,children,...props}:any) => <a {...props} href={href} onClick={e=>{e.preventDefault(); if(href) onLink?.(href);}}>{children}</a>,
+          img: ({node,...props}:any) => <LocalImage {...props} onLink={onLink} onImage={onImage}/>,
           code({ node, inline, className, children, ...props }: any) {
             const match = /language-(\w+)/.exec(className || '');
             const language = match ? match[1].toLowerCase() : '';

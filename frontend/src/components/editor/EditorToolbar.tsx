@@ -1,4 +1,4 @@
-import { Undo, Bold, Italic, Code, Link, List, ListOrdered, Quote, Minus, Table, Image } from 'lucide-react';
+import { Undo, Bold, Italic, Code, Link, List, ListOrdered, Quote, Minus, Table, Image, Hash, Anchor } from 'lucide-react';
 
 interface EditorToolbarProps {
   actions: {
@@ -16,7 +16,9 @@ interface EditorToolbarProps {
     quote: () => void;
     table: () => void;
     hr: () => void;
-    undo: () => void;
+    undo?: () => void;
+    sectionLink: () => void;
+    anchor: () => void;
   };
 }
 
@@ -35,7 +37,7 @@ export function EditorToolbar({ actions }: EditorToolbarProps) {
 
   return (
     <div className="flex items-center gap-0.5 px-3 py-1.5 border-b border-github-border bg-github-bg">
-      {btn('Undo', <Undo size={14} />, actions.undo)}
+      {btn('Undo', <Undo size={14} />, actions.undo || (() => window.document.execCommand("undo")))}
       <div className="w-px h-4 bg-github-border mx-1" />
       {btn('Bold', <Bold size={14} />, actions.bold)}
       {btn('Italic', <Italic size={14} />, actions.italic)}
@@ -48,6 +50,8 @@ export function EditorToolbar({ actions }: EditorToolbarProps) {
       {btn('Code Block', <span className="text-xs font-mono">```</span>, actions.codeBlock)}
       <div className="w-px h-4 bg-github-border mx-1" />
       {btn('Link', <Link size={14} />, actions.link)}
+      {btn('Section Link', <Hash size={14} />, actions.sectionLink)}
+      {btn('HTML Anchor', <Anchor size={14} />, actions.anchor)}
       {btn('Image', <Image size={14} />, actions.image)}
       <div className="w-px h-4 bg-github-border mx-1" />
       {btn('Bullet List', <List size={14} />, actions.bulletList)}
