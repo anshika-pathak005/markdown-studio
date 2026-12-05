@@ -1,6 +1,8 @@
+import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   Edit3,
   FileText,
   Folder,
@@ -26,7 +28,10 @@ import { PageScroller } from '../components/editor/PageScroller';
 import { Dialog } from '../components/common/Dialog';
 import { useEditor } from '../hooks/useEditor';
 
+type LinkLocation = {path:string; top:number; left:number; anchor?:string};
 interface EditorPageProps {
+  navigationReset: number;
+  onHistoryOpen: (path:string)=>Promise<boolean>;
   document: DocumentData;
   searchTarget?: {line:number;query:string;stamp:number} | null;
   breadcrumbs: BreadcrumbItem[];
@@ -46,6 +51,7 @@ interface EditorPageProps {
 
 export function EditorPage({
   document,
+  navigationReset, onHistoryOpen,
   searchTarget,
   breadcrumbs,
   sidebarItems,
@@ -93,12 +99,6 @@ export function EditorPage({
     }
   }, [document.is_new, startEditing]);
 
-  useEffect(() => {
-    const handler = (e:KeyboardEvent) => {
-      if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); setFindOpen(true); requestAnimationFrame(() => findRef.current?.focus()); }
-      if (e.key === 'Escape' && findOpen) { e.preventDefault(); setFindOpen(false); }
-    }; window.addEventListener('keydown',handler); return () => window.removeEventListener('keydown',handler);
-  },[findOpen]);
   const pendingSearch = useRef<{line:number;query:string;stamp:number} | null>(null);
   useEffect(() => {
     pendingSearch.current = searchTarget || null;
@@ -147,25 +147,69 @@ export function EditorPage({
   const [parents,setParents] = useState(false);
   const [zoom,setZoom] = useState(0);
   const [creating,setCreating] = useState(false);
-  const scrollAnchor = (id:string) => {
-    const el = Array.from(previewContainerRef.current?.querySelectorAll('[id]') || []).find(e=>e.id===id);
-    if(el) el.scrollIntoView({block:'start'});
-    else setLinkDialog({kind:'error',error:'Section not found: '+id});
+  const [history,setHistory] = useState<{entries:LinkLocation[]; index:number}>({entries:[],index:-1});
+  const [busy,setBusy] = useState(false);
+  const lock = useRef(false);
+  const pending = useRef<{target:LinkLocation; source:LinkLocation; nextIndex?:number; anchor?:string; rollback?:boolean} | null>(null);
+  const snapshot = ():LinkLocation => ({path:document.path,top:previewContainerRef.current?.scrollTop || 0,left:previewContainerRef.current?.scrollLeft || 0});
+  const anchorElement = (id:string) => Array.from(previewContainerRef.current?.querySelectorAll('[id]') || []).find(e=>e.id===id);
+  const commitJump = (source:LinkLocation,target:LinkLocation,nextIndex?:number) => {
+    setHistory(old=>{
+      if(nextIndex!==undefined){const entries=[...old.entries];entries[old.index]=source;return {entries,index:nextIndex};}
+      const entries=old.index<0?[]:old.entries.slice(0,old.index);
+      entries.push(source,target);return {entries,index:entries.length-1};
+    });
   };
-  useEffect(()=>{if(anchorTarget && mode==='preview'){const timer=setTimeout(()=>{scrollAnchor(anchorTarget);onAnchorTarget('');},100);return ()=>clearTimeout(timer);}},[anchorTarget,document.path,mode]);
+  useEffect(()=>{setHistory({entries:[],index:-1});pending.current=null;lock.current=false;setBusy(false);},[navigationReset]);
+  useEffect(()=>{
+    const job=pending.current;
+    if(!job || job.target.path!==document.path || mode!=='preview')return;
+    const frame=requestAnimationFrame(()=>{
+      if(pending.current!==job)return;
+      const root=previewContainerRef.current;if(!root)return;
+      if(job.anchor){const el=anchorElement(job.anchor);if(el)el.scrollIntoView({block:'start'});else {setLinkDialog({kind:'error',error:'Section not found: '+job.anchor});pending.current={source:job.source,target:job.source,rollback:true};void onHistoryOpen(job.source.path).then(ok=>{if(!ok){pending.current=null;lock.current=false;setBusy(false);setHistory({entries:[],index:-1});}});return;}}
+      else {root.scrollTop=job.target.top;root.scrollLeft=job.target.left;}
+      if(!job.rollback)commitJump(job.source,{...snapshot(),anchor:job.anchor},job.nextIndex);
+      pending.current=null;lock.current=false;setBusy(false);
+    });return ()=>cancelAnimationFrame(frame);
+  },[document.path,mode,busy]);
+  const jumpHistory = async (delta:number) => {
+    const next=history.index+delta;
+    if(lock.current || mode!=='preview' || next<0 || next>=history.entries.length || linkDialog)return;
+    const source=snapshot(), target=history.entries[next];
+    lock.current=true;setBusy(true);setFindOpen(false);
+    if(target.path===document.path){const root=previewContainerRef.current;if(root){root.scrollTop=target.top;root.scrollLeft=target.left;}commitJump(source,target,next);lock.current=false;setBusy(false);return;}
+    pending.current={source,target,nextIndex:next};
+    if(!await onHistoryOpen(target.path)){pending.current=null;lock.current=false;setBusy(false);}
+  };
+  useEffect(()=>{if(anchorTarget && mode==='preview'){const el=anchorElement(anchorTarget);if(el)el.scrollIntoView({block:'start'});else setLinkDialog({kind:'error',error:'Section not found: '+anchorTarget});onAnchorTarget('');}},[anchorTarget,document.path,mode]);
   const resolveLink = async (href:string) => (window.pywebview?.api as any)?.resolve_link(document.path,href);
   const loadImage = React.useCallback(async (src:string) => {
     if(/^https?:\/\//i.test(src)) return src;
     try {const r=await (window.pywebview?.api as any)?.resolve_link(document.path,src);return r?.kind==='image'?r.url:undefined;}catch{return undefined;}
   },[document.path]);
   const followLink = async (href:string) => {
+    if(lock.current)return;
+    lock.current=true;setBusy(true);
+    const source=snapshot();
     try {
-      if(href.startsWith('#')) {scrollAnchor(decodeURIComponent(href.slice(1)));return;}
+      if(href.startsWith('#')) {
+        const id=decodeURIComponent(href.slice(1)),el=anchorElement(id);
+        if(!el){setLinkDialog({kind:'error',error:'Section not found: '+id});return;}
+        setFindOpen(false);el.scrollIntoView({block:'start'});const target={...snapshot(),anchor:id};
+        if(target.top!==source.top || target.left!==source.left)commitJump(source,target);return;
+      }
       const r=await resolveLink(href);
-      if(r?.kind==='file'){onAnchorTarget(r.anchor || '');onOpenFile(r.path);}
+      if(r?.kind==='file'){
+        setFindOpen(false);
+        if(r.path===document.path){const el=r.anchor?anchorElement(r.anchor):null;if(r.anchor&&!el){setLinkDialog({kind:'error',error:'Section not found: '+r.anchor});return;}if(el)el.scrollIntoView({block:'start'});else if(previewContainerRef.current)previewContainerRef.current.scrollTop=0;const target=snapshot();if(target.top!==source.top)commitJump(source,target);return;}
+        pending.current={source,target:{path:r.path,top:0,left:0},anchor:r.anchor || undefined};
+        if(!await onHistoryOpen(r.path))pending.current=null;
+      }
       else if(r?.kind==='external') return;
       else {setParents(false);setZoom(0);setLinkDialog(r || {kind:'error',error:'Desktop API unavailable'});}
-    } catch(e){setLinkDialog({kind:'error',error:String(e)});}
+    } catch(e){pending.current=null;setLinkDialog({kind:'error',error:String(e)});}
+    finally {if(!pending.current){lock.current=false;setBusy(false);}}
   };
   const createLinked = async () => {
     setCreating(true);
@@ -180,6 +224,15 @@ export function EditorPage({
       cancelEditing();
     }
   };
+
+  useKeyboardShortcuts({
+    find:()=>{setFindOpen(true);requestAnimationFrame(()=>findRef.current?.focus());},
+    escape:()=>{if(!findOpen)return false;setFindOpen(false);},
+    save:()=>{if(mode==='editing'&&!saving)void handleSave();},
+    back:()=>{if(mode!=='preview')return false;void jumpHistory(-1);},
+    forward:()=>{if(mode!=='preview')return false;void jumpHistory(1);},
+    selectAll:(e)=>{const root=previewContainerRef.current;if(mode!=='preview'||!root||!(e.target instanceof Node)||!root.contains(e.target))return false;const range=window.document.createRange();range.selectNodeContents(root);const selection=window.getSelection();selection?.removeAllRanges();selection?.addRange(range);},
+  });
 
   // Get currently active scrollable content container based on mode
   const getActiveScrollContainer = (): HTMLElement | null => {
@@ -212,13 +265,13 @@ export function EditorPage({
   };
 
   return (
-    <div className="studio-editor-page flex-1 flex h-full overflow-hidden bg-github-bg select-none">
+    <div className="studio-editor-page flex-1 flex h-full overflow-hidden bg-github-bg">
       <Dialog isOpen={!!linkDialog} onClose={()=>{if(!creating)setLinkDialog(null)}} title={linkDialog?.kind==='missing'?'File does not exist':linkDialog?.kind==='image'?linkDialog.name:linkDialog?.error==='Link outside workspace'?'Link outside workspace':'Link error'} maxWidth={linkDialog?.kind==='image'?'max-w-5xl':'max-w-md'}>
-        {linkDialog?.kind==='missing' ? <div className="space-y-3 text-sm"><p>Would you like to create the linked file?</p><div>File Name</div><div className="bg-github-bg p-2 rounded">{linkDialog.name}</div><div>Target Location</div><div className="bg-github-bg p-2 rounded break-all">{linkDialog.path}</div><label className="flex gap-2"><input type="checkbox" checked={parents} onChange={e=>setParents(e.target.checked)}/>Create parent folders if they don't exist</label>{linkDialog.error && <p>{linkDialog.error}</p>}<div className="flex justify-end gap-3"><button disabled={creating} onClick={()=>setLinkDialog(null)}>Cancel</button><button disabled={creating} className="bg-[#7C3AED] rounded px-3 py-2" onClick={createLinked}>Create File</button></div></div> : linkDialog?.kind==='image' ? <><div className="overflow-auto max-h-[65vh] flex justify-center"><img src={linkDialog.url} style={zoom?{width:zoom+'%',maxWidth:'none',objectFit:'contain'}:{maxHeight:'65vh',maxWidth:'100%',objectFit:'contain'}}/></div><div className="flex justify-center gap-4 p-3"><button onClick={()=>setZoom(z=>Math.max(25,(z||100)-25))}>−</button><span>{zoom?zoom+'%':'Fit'}</span><button onClick={()=>setZoom(z=>Math.min(400,(z||100)+25))}>+</button><button onClick={()=>setZoom(0)}>Fit to Window</button></div></> : <div className="space-y-3 text-sm"><p>{linkDialog?.error}</p><button onClick={()=>setLinkDialog(null)}>OK</button></div>}
+        {linkDialog?.kind==='missing' ? <div className="space-y-3 text-sm"><p>Would you like to create the linked file?</p><div>File Name</div><div className="bg-github-bg p-2 rounded">{linkDialog.name}</div><div>Target Location</div><div className="studio-selectable bg-github-bg p-2 rounded break-all">{linkDialog.path}</div><label className="flex gap-2"><input type="checkbox" checked={parents} onChange={e=>setParents(e.target.checked)}/>Create parent folders if they don't exist</label>{linkDialog.error && <p>{linkDialog.error}</p>}<div className="flex justify-end gap-3"><button disabled={creating} onClick={()=>setLinkDialog(null)}>Cancel</button><button disabled={creating} className="bg-[#7C3AED] rounded px-3 py-2" onClick={createLinked}>Create File</button></div></div> : linkDialog?.kind==='image' ? <><div className="overflow-auto max-h-[65vh] flex justify-center"><img src={linkDialog.url} style={zoom?{width:zoom+'%',maxWidth:'none',objectFit:'contain'}:{maxHeight:'65vh',maxWidth:'100%',objectFit:'contain'}}/></div><div className="flex justify-center gap-4 p-3"><button onClick={()=>setZoom(z=>Math.max(25,(z||100)-25))}>−</button><span>{zoom?zoom+'%':'Fit'}</span><button onClick={()=>setZoom(z=>Math.min(400,(z||100)+25))}>+</button><button onClick={()=>setZoom(0)}>Fit to Window</button></div></> : <div className="space-y-3 text-sm"><p>{linkDialog?.error}</p><button onClick={()=>setLinkDialog(null)}>OK</button></div>}
       </Dialog>
       {/* Main Document Content Area */}
       <div className="relative flex-1 flex flex-col h-full min-w-0 bg-github-bg">
-        <div className="studio-breadcrumb"><Breadcrumb items={breadcrumbs} onNavigate={onNavigateBreadcrumb} onBack={onGoBack}/></div>
+        <div className="studio-breadcrumb flex items-center"><div className="flex items-center gap-1 mr-2 select-none"><button title="Link Back (Alt+Left)" aria-label="Link Back" disabled={busy || mode!=='preview' || history.index<=0} className="studio-mode disabled:opacity-30" onClick={()=>void jumpHistory(-1)}><ArrowLeft size={15}/></button><button title="Link Forward (Alt+Right)" aria-label="Link Forward" disabled={busy || mode!=='preview' || history.index>=history.entries.length-1} className="studio-mode disabled:opacity-30" onClick={()=>void jumpHistory(1)}><ArrowRight size={15}/></button></div><Breadcrumb items={breadcrumbs} onNavigate={onNavigateBreadcrumb} onBack={onGoBack}/></div>
         <div className="studio-document-toolbar">
           <div className="studio-document-name"><FileText size={16}/><span>{document.name}</span><button onClick={onGoBack} title="Close file"><X size={14}/></button></div>
           <div className="flex items-center gap-2">

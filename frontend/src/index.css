@@ -409,3 +409,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 ::highlight(studio-find) { background: #40304f; color: white; }
 ::highlight(studio-find-current) { background: #7c3aed; color: white; }
 .markdown-body pre code { font-size: 0.87em; }
+
+/* Select document content without selecting application chrome. */
+body { -webkit-user-select: none; user-select: none; }
+.markdown-body, .markdown-body *:not(button):not(button *), .editor-textarea, .studio-breadcrumb span, .studio-breadcrumb button:not(:has(svg)), .studio-selectable, input, textarea { -webkit-user-select: text; user-select: text; }
+.markdown-body button, .markdown-body button *, .line-numbers, .studio-document-toolbar, .studio-document-toolbar *, .studio-breadcrumb button:has(svg) { -webkit-user-select: none; user-select: none; }
+::selection { background: #7C3AED; color: #fff; }

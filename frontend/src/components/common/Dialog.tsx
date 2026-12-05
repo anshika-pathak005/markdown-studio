@@ -15,7 +15,7 @@ export function Dialog({ isOpen, onClose, title, children, maxWidth = 'max-w-md'
   useEffect(() => {
     if (!isOpen) return;
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !e.defaultPrevented && overlayRef.current === Array.from(document.querySelectorAll('[role=dialog]')).at(-1)) { e.preventDefault(); e.stopImmediatePropagation(); onClose(); }
     };
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
@@ -26,6 +26,7 @@ export function Dialog({ isOpen, onClose, title, children, maxWidth = 'max-w-md'
   return (
     <div
       ref={overlayRef}
+      role="dialog" aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
       onClick={(e) => { if (e.target === overlayRef.current) onClose(); }}
     >

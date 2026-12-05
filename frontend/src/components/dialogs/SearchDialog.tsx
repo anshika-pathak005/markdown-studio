@@ -69,15 +69,15 @@ export function SearchDialog({ isOpen, onClose, onOpenFile, onOpenFolder }: Sear
             {filtered.map((r, i) => { const ResultIcon = r.match_type === "folder" ? Folder : FileText; return (
               <button
                 key={i}
-                onClick={() => handleOpen(r)}
+                onClick={() => {if(!window.getSelection()?.toString())handleOpen(r);}}
                 className="w-full flex items-start gap-3 px-3 py-2 rounded-md hover:bg-github-secondary text-left transition-colors"
               >
                 <ResultIcon size={14} className="text-github-blue mt-0.5 flex-shrink-0" />
                 <div className="flex-1 min-w-0">
                   <div className="text-github-text text-sm truncate">{r.name}</div>
-                  <div className="text-github-muted text-xs truncate">{r.relative_location}</div>
+                  <div className="studio-selectable text-github-muted text-xs truncate">{r.relative_location}</div>
                   {r.line_text && (
-                    <div className="text-github-secondaryText text-xs truncate font-mono mt-0.5">
+                    <div className="studio-selectable text-github-secondaryText text-xs truncate font-mono mt-0.5">
                       {r.line_number && <span className="text-github-muted mr-1">{r.line_number}:</span>}
                       {r.line_text.split(new RegExp("(" + query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi")).map((part, j) => j % 2 ? <mark key={j} style={{background:"#57338A",color:"white"}}>{part}</mark> : part)}
                     </div>

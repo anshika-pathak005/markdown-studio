@@ -1,3 +1,4 @@
+import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { FilePlus, FolderPlus, Pencil, Trash2, Copy } from 'lucide-react';
 import { ContextMenu } from './components/common/ContextMenu';
 import React, { useEffect, useState, useCallback } from 'react';
@@ -48,7 +49,6 @@ export default function App() {
   const [isFileDialogOpen, setFileDialogOpen] = useState(false);
   const [isFolderDialogOpen, setFolderDialogOpen] = useState(false);
   const [searchTarget, setSearchTarget] = useState<{path:string; line:number; query:string; stamp:number} | null>(null);
-  useEffect(() => { const handler = (e: KeyboardEvent) => { if (state.workspace && ["home","category","editor"].includes(state.view) && e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "f") { e.preventDefault(); setSearchDialogOpen(true); } }; window.addEventListener("keydown",handler); return () => window.removeEventListener("keydown",handler); }, [state.workspace,state.view]);
   const [isSearchDialogOpen, setSearchDialogOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<{ path: string; name: string; isFile: boolean } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ path: string; name: string; isFile: boolean } | null>(null);
@@ -79,6 +79,7 @@ export default function App() {
   }, [initState]);
 
   const [anchorTarget,setAnchorTarget] = useState('');
+  const [navigationReset,setNavigationReset] = useState(0);
   // Refresh active workspace categories
   const refreshWorkspace = useCallback(async () => {
     if (!state.workspace) return;
@@ -115,21 +116,23 @@ export default function App() {
   }, [state.view, state.workspace, loadFolder]);
 
   // Open a file helper
-  const handleOpenFile = useCallback(async (path: string) => {
+  const handleOpenFile = useCallback(async (path: string, linked = false) => {
     try {
       const res = await PythonApi.openFile(path);
       if (res.success && res.document) {
+        if (!linked) { setNavigationReset(n=>n+1); setAnchorTarget(''); } else { setSearchTarget(null); setAnchorTarget(''); }
         setDocument(res.document, res.breadcrumbs || [], res.sidebar_items || []);
         setFolderItems(prev => [...prev]);
         // Refresh recent files
-        const init = await PythonApi.getInitialState();
-        if (init.recent_files) setRecentFiles(init.recent_files);
+        void PythonApi.getInitialState().then(init=>{if (init.recent_files) setRecentFiles(init.recent_files);}).catch(()=>{});
+        return true;
       } else {
         showToast(res.error || 'Failed to open file', 'error');
       }
     } catch (e: any) {
       showToast(e.message || 'Error opening file', 'error');
     }
+    return false;
   }, [setDocument, showToast]);
 
   // Open existing folder as Root Workspace
@@ -297,6 +300,14 @@ export default function App() {
   const activeFolderPath = (state.view === "editor" ? state.breadcrumbs.at(-2)?.path : state.currentFolderPath) || state.workspace?.path || '';
   const activeFolderName = (state.view === "editor" ? state.breadcrumbs.at(-2)?.name : folderName) || state.workspace?.display_name || 'Workspace';
 
+  const workspaceActive = !!state.workspace && ['home','category','editor'].includes(state.view);
+  useKeyboardShortcuts({
+    open: () => { if(state.view !== 'welcome') return false; void handleOpenExistingFolder(); },
+    newFile: () => { if(!workspaceActive)return false; setCreationTarget(null);setFileDialogOpen(true); },
+    newFolder: () => { if(!workspaceActive)return false; setCreationTarget(null);setFolderDialogOpen(true); },
+    search: () => { if(!workspaceActive)return false;setSearchDialogOpen(true); },
+  });
+
   return (
     <div className="flex flex-col h-screen w-screen overflow-hidden bg-github-bg text-github-text">
       {/* Modern Custom Window TitleBar (Frameless) */}
@@ -314,7 +325,7 @@ export default function App() {
       <div className="studio-shell">
         <WorkspaceRail workspace={state.workspace} view={state.view} activePath={state.document?.path || state.currentFolderPath || state.workspace?.path}
           onHome={handleBackToProjects} onWorkspace={() => { if (state.workspace) loadFolder(state.workspace.path); }}
-          onItemMenu={(item,x,y)=>setMenu({item,x,y})} onNewFile={() => {setCreationTarget(null);setFileDialogOpen(true);}} onNewFolder={() => {setCreationTarget(null);setFolderDialogOpen(true);}} treeRevision={folderItems}
+          onItemMenu={(item,x,y)=>setMenu({item,x,y})} onRenameItem={item=>setRenameTarget({path:item.path,name:item.name,isFile:!item.is_directory})} onDeleteItem={item=>setDeleteTarget({path:item.path,name:item.name,isFile:!item.is_directory})} onNewFile={() => {setCreationTarget(null);setFileDialogOpen(true);}} onNewFolder={() => {setCreationTarget(null);setFolderDialogOpen(true);}} treeRevision={folderItems}
           onSearch={() => setSearchDialogOpen(true)} onSettings={() => setView('settings')}
           onFolder={loadFolder} onFile={handleOpenFile} />
       <main className="studio-content">
@@ -384,6 +395,8 @@ export default function App() {
 
       {state.view === 'editor' && state.document && (
         <EditorPage
+          navigationReset={navigationReset}
+          onHistoryOpen={path=>handleOpenFile(path,true)}
           anchorTarget={anchorTarget}
           onAnchorTarget={setAnchorTarget}
           onLinkedDocument={(r) => {setDocument(r.document,r.breadcrumbs || [],r.sidebar_items || []);setFolderItems(prev=>[...prev]);}}
@@ -457,6 +470,7 @@ export default function App() {
           {label:'New File',icon:<FilePlus size={15}/>,onClick:()=>{setCreationTarget(menu.item);setFileDialogOpen(true);}},
           {label:'New Folder',icon:<FolderPlus size={15}/>,onClick:()=>{setCreationTarget(menu.item);setFolderDialogOpen(true);}},
         ] : []),
+        {label:'Copy Name',icon:<Copy size={15}/>,onClick:async()=>{try{await navigator.clipboard.writeText(menu.item.name);showToast('Name copied','success');}catch{showToast('Could not copy name','error');}}},
         {label:'Rename',icon:<Pencil size={15}/>,onClick:()=>setRenameTarget({path:menu.item.path,name:menu.item.name,isFile:!menu.item.is_directory})},
         ...(!menu.item.is_directory ? [{label:'Copy Relative Path',icon:<Copy size={15}/>,onClick:async()=>{const root=state.workspace?.path;if(!root)return;const relative=menu.item.path.replace(/\\/g,'/').slice(root.replace(/\\/g,'/').replace(/\/$/,'').length+1);try{await navigator.clipboard.writeText(relative);showToast('Relative path copied','success');}catch{showToast('Could not copy relative path','error');}}}] : []),
         {label:'Delete',icon:<Trash2 size={15}/>,danger:true,divider:true,onClick:()=>setDeleteTarget({path:menu.item.path,name:menu.item.name,isFile:!menu.item.is_directory})}
@@ -481,6 +495,7 @@ export default function App() {
         currentFolderName={creationTarget?.name || activeFolderName}
         templates={state.templates}
         onCreated={(doc, bcs) => {
+          setNavigationReset(n=>n+1);
           setDocument(doc, bcs);
           setFolderItems(prev => [...prev]);
           showToast(`Created ${doc.name}`, 'success');

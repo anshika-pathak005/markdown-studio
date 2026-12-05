@@ -23,7 +23,7 @@ export function ContextMenu({ items, position, onClose }: ContextMenuProps) {
         onClose();
       }
     };
-    const handleKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const handleKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); e.stopImmediatePropagation(); onClose(); } };
     document.addEventListener('mousedown', handleClick);
     document.addEventListener('keydown', handleKey);
     return () => {
@@ -43,6 +43,7 @@ export function ContextMenu({ items, position, onClose }: ContextMenuProps) {
   return (
     <div
       ref={menuRef}
+      role="menu"
       style={style}
       className="bg-github-card border border-github-border rounded-lg shadow-2xl py-1 min-w-[160px] fade-in"
     >

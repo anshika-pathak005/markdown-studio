@@ -1,3 +1,4 @@
+import { shortcuts } from '../config/shortcuts';
 import ThemedSelect from "../components/common/ThemedSelect";
 import React, { useState } from 'react';
 import {
@@ -414,17 +415,7 @@ export function SettingsPage({
               </div>
 
               <div className="bg-github-card border border-github-border rounded-xl divide-y divide-github-border/40 overflow-hidden shadow-sm">
-                {[
-                  { key: 'Ctrl + N', desc: 'Create new Markdown file' },
-                  { key: 'Ctrl + Shift + N', desc: 'Create new folder / category' },
-                  { key: 'Ctrl + S', desc: 'Save active document' },
-                  { key: 'Ctrl + F', desc: 'Search workspace files & content' },
-                  { key: 'Ctrl + ,', desc: 'Open Settings' },
-                  { key: 'Ctrl + B', desc: 'Bold text (**text**)' },
-                  { key: 'Ctrl + I', desc: 'Italic text (_text_)' },
-                  { key: 'Ctrl + Z', desc: 'Undo' },
-                  { key: 'Escape', desc: 'Close dialogs / Cancel' },
-                ].map((s) => (
+                {shortcuts.map(([,key,desc])=>({key,desc})).map((s) => (
                   <div key={s.key} className="flex items-center justify-between px-5 py-3">
                     <span className="text-xs text-github-text">{s.desc}</span>
                     <kbd className="px-2.5 py-1 text-xs font-mono font-semibold bg-github-bg border border-github-border text-github-blue rounded-md shadow-sm">

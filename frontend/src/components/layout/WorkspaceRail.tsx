@@ -1,3 +1,4 @@
+import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
 import { useState, useEffect } from 'react';
 import { Home, Folder, FolderOpen, Search, Settings, FileText, ChevronRight, ChevronDown, FilePlus, FolderPlus, MoreHorizontal } from 'lucide-react';
 import { PythonApi } from '../../services/python-api';
@@ -10,6 +11,8 @@ interface Props {
   onNewFile: () => void;
   onNewFolder: () => void;
   onItemMenu: (item: FileItem, x: number, y: number) => void;
+  onRenameItem: (item: FileItem)=>void;
+  onDeleteItem: (item: FileItem)=>void;
   treeRevision: FileItem[];
   onHome: () => void;
   onWorkspace: () => void;
@@ -36,14 +39,16 @@ function TreeFolder({ name, path, count, activePath, onFolder, onFile, revision,
   return <div>
     <div onContextMenu={e => { if (!root) { e.preventDefault(); e.stopPropagation(); onItemMenu(folderItem,e.clientX,e.clientY); } }} className={`studio-tree-row ${activePath && norm(activePath) === norm(path) ? 'studio-active bg-github-selected' : ''}`}>
       <button onClick={toggle} aria-label={open ? 'Collapse folder' : 'Expand folder'} aria-expanded={open}>{open ? <ChevronDown size={13}/> : <ChevronRight size={13}/>}</button>
-      <button className="studio-tree-name" onClick={() => { setOpen(true); onFolder(path); }}>{open ? <FolderOpen size={15}/> : <Folder size={15}/>}<span>{name}</span>{count !== undefined && <small>{count}</small>}</button>
+      <button data-item={root?undefined:JSON.stringify(folderItem)} className="studio-tree-name" onClick={() => { setOpen(true); onFolder(path); }}>{open ? <FolderOpen size={15}/> : <Folder size={15}/>}<span>{name}</span>{count !== undefined && <small>{count}</small>}</button>
       {!root && <button className="studio-tree-more" title="More actions" onClick={e=>{e.stopPropagation();const r=e.currentTarget.getBoundingClientRect();onItemMenu(folderItem,r.left,r.bottom);}}><MoreHorizontal size={15}/></button>}
     </div>
-    {open && <div className="studio-tree-children">{error ? <small>Unable to open folder</small> : items.map(item => item.is_directory ? <TreeFolder key={item.path} name={item.name} path={item.path} revision={revision} activePath={activePath} onFolder={onFolder} onFile={onFile} onItemMenu={onItemMenu}/> : <div key={item.path} onContextMenu={e=>{e.preventDefault();e.stopPropagation();onItemMenu(item,e.clientX,e.clientY);}} className={`studio-tree-row ${activePath && norm(activePath) === norm(item.path) ? 'studio-active bg-github-selected' : ''}`}><button className="studio-tree-name" onClick={() => onFile(item.path)}><FileText size={14}/><span>{item.name}</span></button><button className="studio-tree-more" title="More actions" onClick={e=>{const r=e.currentTarget.getBoundingClientRect();onItemMenu(item,r.left,r.bottom);}}><MoreHorizontal size={15}/></button></div>)}</div>}
+    {open && <div className="studio-tree-children">{error ? <small>Unable to open folder</small> : items.map(item => item.is_directory ? <TreeFolder key={item.path} name={item.name} path={item.path} revision={revision} activePath={activePath} onFolder={onFolder} onFile={onFile} onItemMenu={onItemMenu}/> : <div key={item.path} onContextMenu={e=>{e.preventDefault();e.stopPropagation();onItemMenu(item,e.clientX,e.clientY);}} className={`studio-tree-row ${activePath && norm(activePath) === norm(item.path) ? 'studio-active bg-github-selected' : ''}`}><button data-item={JSON.stringify(item)} className="studio-tree-name" onClick={() => onFile(item.path)}><FileText size={14}/><span>{item.name}</span></button><button className="studio-tree-more" title="More actions" onClick={e=>{const r=e.currentTarget.getBoundingClientRect();onItemMenu(item,r.left,r.bottom);}}><MoreHorizontal size={15}/></button></div>)}</div>}
   </div>;
 }
 
 export function WorkspaceRail(p: Props) {
+  const focusedItem = () => {const el=document.activeElement;if(!(el instanceof HTMLElement)||!el.closest('.studio-workspace'))return null;const raw=el.dataset.item; if(!raw)return null;try{return JSON.parse(raw) as FileItem;}catch{return null;}};
+  useKeyboardShortcuts({rename:()=>{const item=focusedItem();if(!item)return false;p.onRenameItem(item);},delete:()=>{const item=focusedItem();if(!item)return false;p.onDeleteItem(item);}});
   const inWorkspace = !!p.workspace && p.view !== 'welcome';
   if (p.view === "welcome") return null;
   return <>

@@ -99,6 +99,7 @@ def main():
         background_color="#080808",
         frameless=True,
         easy_drag=False,
+        text_select=True,
     )
 
     # Connect window handle to bridge for dialogs

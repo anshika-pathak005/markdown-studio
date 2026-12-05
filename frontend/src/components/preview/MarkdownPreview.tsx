@@ -96,6 +96,7 @@ export function MarkdownPreview({ content, containerRef, fontSize, onLink, onIma
   return (
     <div
       ref={containerRef as any}
+      tabIndex={0}
       style={{fontSize}}
       className="markdown-body studio-link-preview px-8 py-6 flex-1 overflow-auto h-full"
     >
@@ -141,7 +142,7 @@ export function MarkdownPreview({ content, containerRef, fontSize, onLink, onIma
         components={{
           pre: PreBlock,
           h1: heading('h1'), h2: heading('h2'), h3: heading('h3'), h4: heading('h4'), h5: heading('h5'), h6: heading('h6'),
-          a: ({node,href,children,...props}:any) => <a {...props} href={href} onClick={e=>{e.preventDefault(); if(href) onLink?.(href);}}>{children}</a>,
+          a: ({node,href,children,...props}:any) => <a {...props} href={href} onClick={e=>{e.preventDefault(); if(href && !window.getSelection()?.toString()) onLink?.(href);}}>{children}</a>,
           img: ({node,...props}:any) => <LocalImage {...props} onLink={onLink} onImage={onImage}/>,
           code({ node, inline, className, children, ...props }: any) {
             const match = /language-(\w+)/.exec(className || '');
