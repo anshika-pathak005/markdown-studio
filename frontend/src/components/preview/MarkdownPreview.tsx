@@ -15,6 +15,7 @@ import { Check, Copy } from 'lucide-react';
 
 interface MarkdownPreviewProps {
   content: string;
+  fontSize?: number;
   containerRef?: React.RefObject<HTMLDivElement | null>;
 }
 
@@ -76,10 +77,11 @@ function PreBlock({ children, ...props }: any) {
   );
 }
 
-export function MarkdownPreview({ content, containerRef }: MarkdownPreviewProps) {
+export function MarkdownPreview({ content, containerRef, fontSize }: MarkdownPreviewProps) {
   return (
     <div
       ref={containerRef as any}
+      style={{fontSize}}
       className="markdown-body px-8 py-6 flex-1 overflow-auto h-full"
     >
       <ReactMarkdown

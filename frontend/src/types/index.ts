@@ -45,6 +45,7 @@ export interface RecentWorkspace {
   path: string;
   last_opened: string;
   exists: boolean;
+  pinned?: boolean;
 }
 
 export interface RecentFile {
@@ -72,7 +73,7 @@ export interface SettingsData {
 export interface SearchResultItem {
   path: string;
   name: string;
-  match_type: 'filename' | 'content';
+  match_type: 'filename' | 'folder' | 'content';
   line_number?: number;
   line_text?: string;
   relative_location: string;

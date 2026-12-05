@@ -71,7 +71,7 @@ export function CategoryPage({
   const markdownFiles = filteredItems.filter((i) => !i.is_directory);
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-github-bg overflow-y-auto px-8 py-7 select-none w-full studio-folder-page">
+    <div className="flex-1 flex flex-col h-full min-h-0 bg-github-bg overflow-y-auto px-8 py-7 select-none w-full studio-folder-page">
       {/* Top Breadcrumb Navigation */}
       <div className="mb-4">
         <Breadcrumb items={breadcrumbs} onNavigate={onNavigateBreadcrumb} onBack={onGoBack} />
@@ -113,7 +113,7 @@ export function CategoryPage({
       </div>
 
       <div className="flex items-center justify-end gap-2 mb-3"><input aria-label="Filter files" placeholder="Filter files..." value={filterText} onChange={e=>setFilterText(e.target.value)} className="bg-github-card border border-github-border rounded px-3 py-1 text-xs"/><ThemedSelect aria-label="Sort files" value={sortBy} onChange={e=>onChangeSort(e.target.value)} className="bg-github-card border border-github-border rounded px-2 py-1 text-xs">{Object.entries(sortOptions).map(([key,label])=><option key={key} value={key}>{label}</option>)}</ThemedSelect></div>
-      <div className="studio-file-table">
+      <div className="studio-file-table shrink-0">
       <div className="studio-file-grid studio-file-header"><span>Name</span><span>Type</span><span>Last Modified</span><span/></div>
       {/* Items Container */}
       <div className="divide-y divide-github-border/30">

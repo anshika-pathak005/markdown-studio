@@ -44,6 +44,10 @@ class SearchService:
                 if any(part.startswith(".") for part in item.parts):
                     continue
 
+                if not item.resolve().is_relative_to(workspace_path.resolve()):
+                    continue
+                if item.is_dir() and q in item.name.lower():
+                    results.append(SearchResult(path=item, match_type="folder", score=1.5))
                 if item.is_file() and is_markdown_file(item):
                     # Check filename match
                     if q in item.name.lower():
@@ -61,7 +65,8 @@ class SearchService:
                                 if q in line.lower():
                                     snippet = line.strip()
                                     if len(snippet) > 120:
-                                        snippet = snippet[:117] + "..."
+                                        start = max(0, snippet.lower().find(q) - 40)
+                                        snippet = snippet[start:start + 120]
                                     results.append(SearchResult(
                                         path=item,
                                         match_type="content",
@@ -69,9 +74,7 @@ class SearchService:
                                         line_text=snippet,
                                         score=0.5
                                     ))
-                                    # Limit content matches per file to 3
-                                    if len([r for r in results if r.path == item and r.match_type == "content"]) >= 3:
-                                        break
+
                     except Exception as e:
                         logger.debug(f"Could not read {item} for search: {e}")
 

@@ -47,6 +47,8 @@ export default function App() {
   const [isWorkspaceDialogOpen, setWorkspaceDialogOpen] = useState(false);
   const [isFileDialogOpen, setFileDialogOpen] = useState(false);
   const [isFolderDialogOpen, setFolderDialogOpen] = useState(false);
+  const [searchTarget, setSearchTarget] = useState<{path:string; line:number; query:string; stamp:number} | null>(null);
+  useEffect(() => { const handler = (e: KeyboardEvent) => { if (state.workspace && ["home","category","editor"].includes(state.view) && e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "f") { e.preventDefault(); setSearchDialogOpen(true); } }; window.addEventListener("keydown",handler); return () => window.removeEventListener("keydown",handler); }, [state.workspace,state.view]);
   const [isSearchDialogOpen, setSearchDialogOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<{ path: string; name: string; isFile: boolean } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ path: string; name: string; isFile: boolean } | null>(null);
@@ -323,6 +325,12 @@ export default function App() {
           recentWorkspaces={recentWorkspaces}
           onOpenRecent={handleOpenRecentWorkspace}
           onRemoveRecent={handleRemoveRecent}
+          onPinRecent={async (path, pinned) => {
+            try { if (await PythonApi.pinRecentWorkspace(path,pinned)) setRecentWorkspaces(await PythonApi.getRecentWorkspaces()); else showToast('Could not update pin','error'); } catch { showToast('Could not update pin','error'); }
+          }}
+          onCopyRecent={async path => {
+            try { if (await PythonApi.copyPathToClipboard(path)) showToast('Path copied to clipboard','info'); else showToast('Could not copy path','error'); } catch { showToast('Could not copy path','error'); }
+          }}
           onOpenSettings={() => setView('settings')}
         />
       )}
@@ -375,6 +383,7 @@ export default function App() {
 
       {state.view === 'editor' && state.document && (
         <EditorPage
+          searchTarget={searchTarget?.path === state.document.path ? searchTarget : null}
           document={state.document}
           breadcrumbs={state.breadcrumbs}
           sidebarItems={state.sidebarItems}
@@ -528,7 +537,8 @@ export default function App() {
       <SearchDialog
         isOpen={isSearchDialogOpen}
         onClose={() => setSearchDialogOpen(false)}
-        onOpenFile={handleOpenFile}
+        onOpenFolder={loadFolder}
+        onOpenFile={(path,line,query) => { setSearchTarget(line ? {path,line,query:query || "",stamp:Date.now()} : null); void handleOpenFile(path); }}
       />
 
       {/* Custom Theme-Matching Tooltips */}

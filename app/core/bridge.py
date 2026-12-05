@@ -167,8 +167,17 @@ class ApiBridge:
                     "name": item.get("name") or p_obj.name,
                     "last_opened": item.get("last_opened", ""),
                     "exists": True,
+                    "pinned": bool(item.get("pinned", False)),
                 })
         return results
+
+    def pin_recent_workspace(self, path_str: str, pinned: bool) -> bool:
+        for item in self._config.get_recent_workspaces():
+            if item.get("path") == path_str:
+                item["pinned"] = bool(pinned)
+                self._config.save()
+                return True
+        return False
 
     def remove_recent_workspace(self, path_str: str) -> bool:
         """Remove a project from registered projects list."""
@@ -443,7 +452,7 @@ class ApiBridge:
                 "match_type": r.match_type,
                 "line_number": r.line_number,
                 "line_text": r.line_text,
-                "relative_location": r.relative_location,
+                "relative_location": str(r.path.parent.relative_to(ws_path)),
             })
         return serialized
 

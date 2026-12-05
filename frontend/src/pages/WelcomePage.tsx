@@ -1,4 +1,6 @@
-import { FolderPlus, FolderOpen, Settings, FolderX } from 'lucide-react';
+import { useState } from 'react';
+import { ContextMenu } from '../components/common/ContextMenu';
+import { FolderPlus, FolderOpen, Settings, FolderX, MoreHorizontal, Pin, PinOff, Copy, XCircle } from 'lucide-react';
 import type { RecentWorkspace } from '../types';
 
 interface WelcomePageProps {
@@ -7,12 +9,17 @@ interface WelcomePageProps {
   recentWorkspaces: RecentWorkspace[];
   onOpenRecent: (path: string) => void;
   onRemoveRecent?: (path: string) => void;
+  onPinRecent: (path: string, pinned: boolean) => void;
+  onCopyRecent: (path: string) => void;
   onOpenSettings?: () => void;
 }
 
 export function WelcomePage({
-  onCreateWorkspace, onOpenFolder, recentWorkspaces = [], onOpenRecent, onOpenSettings,
+  onCreateWorkspace, onOpenFolder, recentWorkspaces = [], onOpenRecent, onRemoveRecent, onPinRecent, onCopyRecent, onOpenSettings,
 }: WelcomePageProps) {
+  const [menu, setMenu] = useState<{project: RecentWorkspace; x: number; y: number} | null>(null);
+  const [remove, setRemove] = useState<RecentWorkspace | null>(null);
+  const projects = recentWorkspaces.filter(p => p.exists).sort((a,b) => Number(!!b.pinned)-Number(!!a.pinned));
   return (
     <div className="flex-1 w-full h-full overflow-y-auto select-none bg-github-bg">
       <div className="max-w-6xl mx-auto px-6 sm:px-8 py-7 flex flex-col min-h-full">
@@ -41,18 +48,20 @@ export function WelcomePage({
         </section>
         <section className="flex-1">
           <div className="flex items-center justify-between mb-4 pb-3 border-b border-github-border">
-            <div className="flex items-center gap-2"><span className="w-1 h-5 rounded-full bg-[#7C3AED]"/><h2 className="text-xl font-semibold text-github-text">Your Projects</h2><span className="text-xs text-github-secondaryText bg-github-selected rounded-md px-2 py-0.5">{recentWorkspaces.length}</span></div>
+            <div className="flex items-center gap-2"><span className="w-1 h-5 rounded-full bg-[#7C3AED]"/><h2 className="text-xl font-semibold text-github-text">Your Projects</h2><span className="text-xs text-github-secondaryText bg-github-selected rounded-md px-2 py-0.5">{projects.length}</span></div>
             <span className="hidden sm:block text-xs text-github-secondaryText">Select a project to open</span>
           </div>
-          {recentWorkspaces.length > 0 ? (
+          {projects.length > 0 ? (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 pb-8">
-              {recentWorkspaces.map(project => (
-                <button key={project.path} onClick={() => onOpenRecent(project.path)} title={project.path} className="relative min-w-0 flex flex-col items-center text-center p-4 pt-7 rounded-xl bg-github-card border border-github-border hover:bg-github-cardHover hover:border-[#7C3AED] transition-colors group">
-                  <span className="absolute top-3 right-3 flex items-center gap-1 text-[10px] text-github-secondaryText"><span className={`w-1.5 h-1.5 rounded-full ${project.exists ? 'bg-github-secondaryText' : 'border border-github-secondaryText'}`} />{project.exists ? 'Available' : 'Unavailable'}</span>
-                  <div className="studio-folder-art" aria-hidden="true"><span /></div>
-                  <h3 className="w-full truncate text-sm font-semibold text-github-text mt-2">{project.name}</h3>
-                  <span className="w-full truncate text-[11px] text-github-secondaryText mt-2 font-mono">{project.path}</span>
-                </button>
+              {projects.map(project => (
+                <div key={project.path} className="relative min-w-0 rounded-xl bg-github-card border border-github-border hover:border-[#7C3AED] transition-colors">
+                  <button onClick={() => onOpenRecent(project.path)} className="w-full flex flex-col items-center text-center p-4 pt-7 rounded-xl hover:bg-github-cardHover">
+                    <div className="studio-folder-art" aria-hidden="true"><span /></div>
+                    <h3 className="w-full truncate text-sm font-semibold text-github-text mt-2">{project.name}</h3>
+                  </button>
+                  {project.pinned && <Pin size={14} className="absolute top-3 left-3 text-[#7C3AED]" />}
+                  <button aria-label={`Actions for ${project.name}`} title="Project actions" className="absolute top-2 right-2 p-1.5 rounded text-github-secondaryText hover:bg-github-selected hover:text-github-text" onClick={e => { const r=e.currentTarget.getBoundingClientRect(); setMenu({project,x:r.left-130,y:r.bottom+6}); }}><MoreHorizontal size={18}/></button>
+                </div>
               ))}
             </div>
           ) : (
@@ -64,6 +73,12 @@ export function WelcomePage({
             </div>
           )}
         </section>
+        {menu && <ContextMenu position={{x:Math.max(8,menu.x),y:menu.y}} onClose={()=>setMenu(null)} items={[
+          {label:menu.project.pinned?'Unpin':'Pin',icon:menu.project.pinned?<PinOff size={15}/>:<Pin size={15}/>,onClick:()=>onPinRecent(menu.project.path,!menu.project.pinned)},
+          {label:'Copy Path',icon:<Copy size={15}/>,onClick:()=>onCopyRecent(menu.project.path)},
+          {label:'Remove',icon:<XCircle size={15}/>,divider:true,onClick:()=>setRemove(menu.project)}
+        ]}/>}
+        {remove && <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/60" onClick={()=>setRemove(null)}><div role="dialog" aria-modal="true" aria-label="Remove project" onClick={e=>e.stopPropagation()} className="w-[400px] max-w-[90vw] rounded-xl border border-github-border bg-github-card p-5 shadow-xl"><h2 className="text-lg font-semibold">Remove project?</h2><p className="text-sm text-github-secondaryText mt-3">Remove {remove.name} from Markdown Studio? Your local folder and files will remain unchanged.</p><div className="flex justify-end gap-2 mt-5"><button className="px-3 py-2 rounded border border-github-border" onClick={()=>setRemove(null)}>Cancel</button><button className="studio-purple-button px-3 py-2 rounded" onClick={()=>{onRemoveRecent?.(remove.path);setRemove(null);}}>Remove</button></div></div></div>}
         <footer className="mt-auto pt-4 pb-1 text-center text-xs text-github-muted border-t border-github-border">Markdown Studio · Standalone Native Desktop Application</footer>
       </div>
     </div>

@@ -17,6 +17,7 @@ declare global {
         create_workspace: (name: string, location: string) => Promise<{ success: boolean; error?: string; workspace?: Workspace }>;
         open_workspace: (path: string) => Promise<{ success: boolean; error?: string; workspace?: Workspace }>;
         get_recent_workspaces: () => Promise<RecentWorkspace[]>;
+        pin_recent_workspace: (path: string, pinned: boolean) => Promise<boolean>;
         remove_recent_workspace: (path: string) => Promise<boolean>;
         browse_folder: (initialDirectory?: string) => Promise<string | null>;
         import_folder_as_category: (sourcePath: string) => Promise<{ success: boolean; error?: string; workspace?: Workspace }>;
@@ -154,6 +155,11 @@ export const PythonApi = {
       return await window.pywebview.api.get_recent_workspaces();
     }
     return [];
+  },
+
+  async pinRecentWorkspace(path: string, pinned: boolean) {
+    await waitForPywebview();
+    return await window.pywebview?.api?.pin_recent_workspace?.(path, pinned) ?? false;
   },
 
   async removeRecentWorkspace(path: string) {

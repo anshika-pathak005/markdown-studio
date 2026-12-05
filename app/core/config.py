@@ -117,15 +117,17 @@ class AppConfig:
     def add_recent_workspace(self, path: str, name: str) -> None:
         """Prepend a workspace to the recent list, deduplicating by path."""
         workspaces: list[dict] = self.get_recent_workspaces()
+        pinned = any(w.get("path") == path and w.get("pinned") for w in workspaces)
         # Remove any existing entry with the same path
         workspaces = [w for w in workspaces if w.get("path") != path]
         entry = {
             "path": path,
             "name": name,
             "last_opened": datetime.datetime.now().isoformat(),
+            "pinned": pinned,
         }
         workspaces.insert(0, entry)
-        self._data["recent_workspaces"] = workspaces[:MAX_RECENT_WORKSPACES]
+        self._data["recent_workspaces"] = sorted(workspaces, key=lambda w: not w.get("pinned", False))[:MAX_RECENT_WORKSPACES]
 
     def remove_recent_workspace(self, path: str) -> None:
         """Remove the workspace with the given path from the recent list."""
