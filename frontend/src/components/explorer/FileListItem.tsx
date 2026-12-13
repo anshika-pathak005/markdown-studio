@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { FileText, Folder, MoreHorizontal, ChevronRight } from 'lucide-react';
-import { FileItem } from '../../types';
-import { ContextMenu, ContextMenuItem } from '../common/ContextMenu';
+import type { FileItem } from '../../types';
+import { ContextMenu, type ContextMenuItem } from '../common/ContextMenu';
 
 interface FileListItemProps {
   item: FileItem;

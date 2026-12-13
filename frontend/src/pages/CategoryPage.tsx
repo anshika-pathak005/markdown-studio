@@ -10,7 +10,7 @@ import {
   FileText,
   FolderOpen,
 } from 'lucide-react';
-import { BreadcrumbItem, FileItem } from '../types';
+import type { BreadcrumbItem, FileItem } from '../types';
 import { Breadcrumb } from '../components/layout/Breadcrumb';
 import { FileListItem } from '../components/explorer/FileListItem';
 

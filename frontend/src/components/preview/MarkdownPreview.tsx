@@ -1,3 +1,4 @@
+import { copyText } from '../../utils/clipboard';
 import React, { useState, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -29,10 +30,13 @@ import 'prismjs/components/prism-ini';
 import 'prismjs/components/prism-docker';
 import 'prismjs/components/prism-batch';
 import 'prismjs/components/prism-properties';
+import { normalizeMath, toggleTask } from '../../utils/markdownCompatibility';
 import { Check, Copy } from 'lucide-react';
 
 interface MarkdownPreviewProps {
   content: string;
+  onTaskChange?: (content:string) => void;
+  taskBusy?: boolean;
   onLink?: (href: string) => void;
   onImage?: (src: string) => Promise<string | undefined>;
   fontSize?: number;
@@ -65,6 +69,7 @@ function Diagram({source}:{source:string}) {
   return <><div ref={ref} className="studio-diagram"/>{error && <p>Diagram could not be rendered. See source below.</p>}</>;
 }
 function PreBlock({children,node,...props}:any) {
+  const [wrap,setWrap]=useState(false);
   const [copied,setCopied]=useState(false);
   const [failed,setFailed]=useState(false);
   const [numbers,setNumbers]=useState(()=>{try{return localStorage.getItem('studio.codeNumbers')==='true'}catch{return false}});
@@ -74,21 +79,27 @@ function PreBlock({children,node,...props}:any) {
   const source=String(child?.props.children ?? '').replace(/\n$/,'');
   const label=/language-([^\s]+)/.exec(child?.props.className || '')?.[1]?.toLowerCase() || '';
   const lang=langMap[label] || label;
-  const copy=async()=>{try{await navigator.clipboard.writeText(source);setCopied(true);setFailed(false);}catch{setFailed(true);setCopied(false);}clearTimeout(timer.current);timer.current=setTimeout(()=>{setCopied(false);setFailed(false)},2000)};
+  const copy=async()=>{try{await copyText(source);setCopied(true);setFailed(false);}catch{setFailed(true);setCopied(false);}clearTimeout(timer.current);timer.current=setTimeout(()=>{setCopied(false);setFailed(false)},2000)};
   return <div className="studio-code-block" {...props}>
-    <div className="studio-code-header"><span>{languageNames[lang] || label || 'Plain text'}</span><div><button type="button" aria-pressed={numbers} onClick={()=>{setNumbers(!numbers);try{localStorage.setItem('studio.codeNumbers',String(!numbers))}catch{}}}>Line numbers</button><button type="button" onClick={copy}>{copied?<Check size={13}/>:<Copy size={13}/>} {copied?'Copied!':failed?'Copy failed':'Copy code'}</button></div></div>
+    <div className="studio-code-header"><span>{languageNames[lang] || label || 'Plain text'}</span><div><button type="button" aria-pressed={wrap} onClick={()=>setWrap(v=>!v)}>Word wrap</button><button type="button" disabled={wrap} title={wrap?"Line numbers hidden while wrapping":undefined} aria-pressed={numbers && !wrap} onClick={()=>{setNumbers(!numbers);try{localStorage.setItem('studio.codeNumbers',String(!numbers))}catch{}}}>Line numbers</button><button type="button" onClick={copy}>{copied?<Check size={13}/>:<Copy size={13}/>} {copied?'Copied!':failed?'Copy failed':'Copy code'}</button></div></div>
     {lang==='mermaid' && <Diagram source={source}/>}
-    <div className="studio-code-scroll"><pre className="studio-code-pre">{numbers && <span className="studio-code-gutter" aria-hidden="true">{source.split('\n').map((_,i)=><span key={i}>{i+1}</span>)}</span>}{children}</pre></div>
+    <div className={`studio-code-scroll${wrap?" studio-code-wrap":""}`}><pre className="studio-code-pre">{numbers && !wrap && <span className="studio-code-gutter" aria-hidden="true">{source.split('\n').map((_,i)=><span key={i}>{i+1}</span>)}</span>}{children}</pre></div>
   </div>;
 }
 
+function CopyTable({source,...props}:any) {
+  const [status,setStatus]=useState('Copy table');
+  const timer=useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  React.useEffect(()=>()=>clearTimeout(timer.current),[]);
+  return <div className="studio-table-container"><div className="studio-table-actions"><button type="button" onClick={async()=>{try{await copyText(source);setStatus('Copied!')}catch{setStatus('Copy failed')}clearTimeout(timer.current);timer.current=setTimeout(()=>setStatus('Copy table'),2000)}}><Copy size={13}/> {status}</button></div><div className="studio-table-scroll"><table {...props}/></div></div>;
+}
 function LocalImage({src, alt, onLink, onImage}: any) {
   const [url, setUrl] = useState<string>();
   React.useEffect(() => { let live = true; setUrl(undefined); if(src) onImage?.(src).then((v:string|undefined)=>{if(live)setUrl(v)}); return ()=>{live=false}; }, [src,onImage]);
   return <img src={url} alt={alt} style={{cursor:'zoom-in'}} onClick={()=>onLink?.(src)} />;
 }
 
-export function MarkdownPreview({ content, containerRef, fontSize, onLink, onImage }: MarkdownPreviewProps) {
+export function MarkdownPreview({ content, containerRef, fontSize, onLink, onImage, onTaskChange, taskBusy }: MarkdownPreviewProps) {
   const ids = new Map<string, number>();
   const heading = (Tag: any) => ({node, children, ...props}: any) => {
     const plain = (n:any):string => n?.value || (n?.children || []).map(plain).join('');
@@ -101,7 +112,7 @@ export function MarkdownPreview({ content, containerRef, fontSize, onLink, onIma
       ref={containerRef as any}
       tabIndex={0}
       style={{fontSize}}
-      className="markdown-body studio-link-preview px-8 py-6 flex-1 overflow-auto h-full"
+      className="markdown-body studio-link-preview px-8 py-6 flex-1 min-w-0 overflow-auto h-full"
     >
       <style>{`
         .studio-link-preview a[href] { color: #A78BFA; text-decoration: underline; cursor: pointer; border-radius: 3px; }
@@ -109,7 +120,17 @@ export function MarkdownPreview({ content, containerRef, fontSize, onLink, onIma
         .studio-link-preview [id] { scroll-margin-top: 16px; }
       `}</style>
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkMath]}
+        remarkPlugins={[remarkGfm, remarkMath, () => (tree:any) => {
+          const visit=(n:any)=>{
+            if(n.type==='inlineMath' && typeof n.position?.start?.offset==='number'){
+              const start=n.position.start.offset;
+              if(content.slice(start,start+2)==='\\[' || content.slice(start,start+2)==='$$'){
+                n.data={...n.data,hProperties:{...n.data?.hProperties,className:['language-math','math-display']}};
+              }
+            }
+            n.children?.forEach(visit);
+          };visit(tree);
+        }]}
         urlTransform={(url)=>url}
         rehypePlugins={[rehypeKatex, () => (tree:any) => {
           // Convert only empty, explicitly allowed HTML anchors. Inline HTML
@@ -144,7 +165,20 @@ export function MarkdownPreview({ content, containerRef, fontSize, onLink, onIma
         }]}
         components={{
           pre: PreBlock,
-          table: ({node,...props}:any)=><div className="studio-table-scroll"><table {...props}/></div>,
+          table: ({node,...props}:any)=><CopyTable source={content.split('\n').slice((node?.position?.start?.line || 1)-1,node?.position?.end?.line).join('\n')} {...props}/>,
+          input: ({node,...props}:any)=><input {...props}/>,
+          li: ({node,children,...props}:any)=>{
+            const pos=node?.position?.start;
+            const task=pos && toggleTask(content,pos.line,pos.column,true)!==undefined;
+            if(!task)return <li {...props}>{children}</li>;
+            const replace=(items:React.ReactNode):React.ReactNode=>React.Children.map(items,child=>{
+              if(!React.isValidElement<any>(child))return child;
+              if(child.type==='input' || child.props.node?.tagName==='input')return React.cloneElement(child,{checked:toggleTask(content,pos.line,pos.column,false)!==content,disabled:taskBusy || !onTaskChange,onChange:(e:React.ChangeEvent<HTMLInputElement>)=>{const next=toggleTask(content,pos.line,pos.column,e.target.checked);if(next!==undefined)onTaskChange?.(next);}});
+              if(child.type==='p' || child.props.node?.tagName==='p')return React.cloneElement(child,{},replace(child.props.children));
+              return child;
+            });
+            return <li {...props}>{replace(children)}</li>;
+          },
           blockquote: ({node,children,...props}:any)=>{
             const first=node?.children?.find((n:any)=>n.type==='element');
             const marker=first?.children?.[0]?.value?.match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:\n|$)/);
@@ -191,7 +225,7 @@ export function MarkdownPreview({ content, containerRef, fontSize, onLink, onIma
           },
         }}
       >
-        {content}
+        {normalizeMath(content)}
       </ReactMarkdown>
     </div>
   );

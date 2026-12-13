@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import { cleanClipboard } from '../../utils/markdownCompatibility';
 import type { SettingsData } from '../../types';
 
 interface MarkdownEditorProps {
@@ -90,6 +91,16 @@ export function MarkdownEditor({
         className="editor-textarea flex-1 h-full bg-transparent border-none outline-none text-github-text resize-none overflow-auto"
         value={content}
         onChange={(e) => onChange(e.target.value)}
+        onPaste={e=>{
+          if(readOnly)return;
+          const original=e.clipboardData.getData('text/plain');
+          const clean=cleanClipboard(original);
+          if(clean===original)return;
+          e.preventDefault();
+          const ta=e.currentTarget; const start=ta.selectionStart; const end=ta.selectionEnd;
+          onChange(content.slice(0,start)+clean+content.slice(end));
+          requestAnimationFrame(()=>ta.setSelectionRange(start+clean.length,start+clean.length));
+        }}
         onScroll={handleScroll}
         onKeyDown={handleKeyDown}
         readOnly={readOnly}

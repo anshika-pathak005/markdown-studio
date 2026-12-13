@@ -19,8 +19,9 @@ import {
   Save,
   X,
 } from 'lucide-react';
-import { DocumentData, BreadcrumbItem, FileItem, SettingsData } from '../types';
+import type { DocumentData, BreadcrumbItem, FileItem, SettingsData } from '../types';
 import { Breadcrumb } from '../components/layout/Breadcrumb';
+import { DocumentOutline } from '../components/preview/DocumentOutline';
 import { MarkdownPreview } from '../components/preview/MarkdownPreview';
 import { MarkdownEditor } from '../components/editor/MarkdownEditor';
 import { EditorToolbar } from '../components/editor/EditorToolbar';
@@ -86,6 +87,13 @@ export function EditorPage({
   const [count,setCount] = useState(0);
   const findRef = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
+  const [outlineOpen,setOutlineOpen]=useState(false);
+  const taskLock=useRef(false);
+  const saveTask=async(content:string)=>{
+    if(taskLock.current || saving || mode!=='preview')return;
+    taskLock.current=true;setSaving(true);
+    try{await onSaveFile(document.path,content);}finally{taskLock.current=false;setSaving(false);}
+  };
   const [showExportMenu, setShowExportMenu] = useState(false);
 
   // References to active content containers for accurate 70% viewport scrolling
@@ -277,6 +285,7 @@ export function EditorPage({
           <div className="flex items-center gap-2">
             <div className="flex items-center gap-1 border-r border-github-border pr-2"><button className="studio-mode" title="Decrease font size" onClick={()=>changeFont(fontSize-1)}>A−</button><button title="Reset font size" className="text-xs text-github-muted" onClick={()=>changeFont(settings.font_size || 14)}>{fontSize}px</button><button className="studio-mode" title="Increase font size" onClick={()=>changeFont(fontSize+1)}>A+</button></div>
             {mode !== 'editing' && <><button className={mode === 'preview' ? 'studio-mode active' : 'studio-mode'} onClick={() => switchTab('preview')}><Eye size={16}/> Preview</button><button className={mode === 'code' ? 'studio-mode active' : 'studio-mode'} onClick={() => switchTab('code')}><CodeIcon size={16}/> Code</button><button className="studio-mode" onClick={startEditing}><Edit3 size={16}/> Edit</button></>}
+            {mode==='preview' && <button className={outlineOpen?"studio-mode active":"studio-mode"} aria-pressed={outlineOpen} title="Toggle document outline" onClick={()=>setOutlineOpen(v=>!v)}>Outline</button>}
             <div className="relative"><button className="studio-mode" title="Export" onClick={() => setShowExportMenu(!showExportMenu)}><Download size={16}/></button>{showExportMenu && <div className="absolute right-0 top-full z-30 bg-github-card border border-github-border rounded p-2 w-36">{['html','pdf'].map(format => <button key={format} className="block p-2" onClick={() => {onExport(format); setShowExportMenu(false);}}>Export {format.toUpperCase()}</button>)}</div>}</div>
           </div>
         </div>
@@ -287,13 +296,18 @@ export function EditorPage({
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden relative studio-document-body">
           {findOpen && <div className="flex justify-end p-2"><div className="flex items-center gap-2 bg-github-card border border-github-border rounded-md p-2"><input ref={findRef} className="bg-github-bg text-sm px-2 py-1 rounded w-36" placeholder="Find..." value={query} onChange={e=>{setQuery(e.target.value);setIndex(0);}} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();setIndex(i=>count?(i+(e.shiftKey?count-1:1))%count:0);}}}/><button title="Match case" style={{color:matchCase?'#A78BFA':undefined}} onClick={()=>{setMatchCase(!matchCase);setIndex(0);}}>Aa</button><button title="Whole word" style={{color:whole?'#A78BFA':undefined}} onClick={()=>{setWhole(!whole);setIndex(0);}}>ab</button><span className="text-xs">{count?`${index%count+1} of ${count}`:'No results'}</span><button title="Previous match" onClick={()=>setIndex(i=>count?(i+count-1)%count:0)}>↑</button><button title="Next match" onClick={()=>setIndex(i=>count?(i+1)%count:0)}>↓</button><button title="Close search" onClick={()=>setFindOpen(false)}><X size={14}/></button></div></div>}
           {mode === 'preview' && (
+            <div className="flex flex-1 min-h-0 min-w-0 overflow-hidden">
             <MarkdownPreview
               content={document.content}
               onLink={followLink}
               onImage={loadImage}
               fontSize={fontSize}
               containerRef={previewContainerRef}
+              onTaskChange={saveTask}
+              taskBusy={saving}
             />
+            {outlineOpen && <DocumentOutline rootRef={previewContainerRef} content={document.content}/>}
+            </div>
           )}
 
           {mode === 'code' && (

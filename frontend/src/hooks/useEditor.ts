@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
-import { DocumentData } from '../types';
+import type { DocumentData } from '../types';
 
 export type EditorMode = 'preview' | 'code' | 'editing';
 

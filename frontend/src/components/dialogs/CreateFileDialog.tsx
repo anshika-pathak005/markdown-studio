@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Dialog } from '../common/Dialog';
 import { Button } from '../common/Button';
 import { PythonApi } from '../../services/python-api';
-import { DocumentData, BreadcrumbItem } from '../../types';
+import type { DocumentData, BreadcrumbItem } from '../../types';
 import { Folder } from 'lucide-react';
 
 interface CreateFileDialogProps {

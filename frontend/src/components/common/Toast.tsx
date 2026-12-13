@@ -1,5 +1,5 @@
 import { CheckCircle, XCircle, Info, X } from 'lucide-react';
-import { Toast } from '../../hooks/useApp';
+import type { Toast } from '../../hooks/useApp';
 
 interface ToastContainerProps {
   toasts: Toast[];

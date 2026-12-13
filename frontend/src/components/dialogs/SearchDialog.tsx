@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Dialog } from '../common/Dialog';
-import { SearchResultItem } from '../../types';
+import type { SearchResultItem } from '../../types';
 import { PythonApi } from '../../services/python-api';
 import { Search, FileText, Folder } from 'lucide-react';
 

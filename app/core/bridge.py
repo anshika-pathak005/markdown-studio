@@ -467,14 +467,70 @@ class ApiBridge:
             logger.error(f"duplicate_file error: {e}", exc_info=True)
             return {"success": False, "error": str(e)}
 
-    def copy_path_to_clipboard(self, path_str: str) -> bool:
-        """Copy a file/folder path to system clipboard."""
-        try:
-            self._file_service.copy_path_to_clipboard(Path(path_str))
-            return True
-        except Exception as e:
-            logger.error(f"copy_path_to_clipboard error: {e}", exc_info=True)
+    def copy_text_to_clipboard(self, text: str) -> bool:
+        """Write Unicode text to the Windows clipboard without elevation."""
+        import ctypes
+        import time
+        from ctypes import wintypes
+        if not isinstance(text, str) or "\x00" in text:
             return False
+        try:
+            user = ctypes.WinDLL("user32", use_last_error=True)
+            kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel.GlobalAlloc.argtypes = [wintypes.UINT, ctypes.c_size_t]
+            kernel.GlobalAlloc.restype = wintypes.HGLOBAL
+            kernel.GlobalLock.argtypes = [wintypes.HGLOBAL]
+            kernel.GlobalLock.restype = ctypes.c_void_p
+            kernel.GlobalUnlock.argtypes = [wintypes.HGLOBAL]
+            kernel.GlobalFree.argtypes = [wintypes.HGLOBAL]
+            kernel.GlobalFree.restype = wintypes.HGLOBAL
+            user.OpenClipboard.argtypes = [wintypes.HWND]
+            user.SetClipboardData.argtypes = [wintypes.UINT, wintypes.HANDLE]
+            user.SetClipboardData.restype = wintypes.HANDLE
+            # A real owner window is needed when emptying the clipboard.
+            user.CreateWindowExW.argtypes = [wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.HWND, wintypes.HMENU, wintypes.HINSTANCE, ctypes.c_void_p]
+            user.CreateWindowExW.restype = wintypes.HWND
+            user.DestroyWindow.argtypes = [wintypes.HWND]
+            hwnd = user.CreateWindowExW(0, "STATIC", "", 0, 0, 0, 0, 0, None, None, None, None)
+            if not hwnd:
+                return False
+            handle = None
+            opened = False
+            try:
+                data = text.encode("utf-16-le") + b"\x00\x00"
+                handle = kernel.GlobalAlloc(2, len(data))
+                if not handle:
+                    return False
+                ptr = kernel.GlobalLock(handle)
+                if not ptr:
+                    return False
+                try:
+                    ctypes.memmove(ptr, data, len(data))
+                finally:
+                    kernel.GlobalUnlock(handle)
+                for _ in range(10):
+                    if user.OpenClipboard(hwnd):
+                        opened = True
+                        break
+                    time.sleep(0.03)
+                if not opened or not user.EmptyClipboard():
+                    return False
+                if not user.SetClipboardData(13, handle):
+                    return False
+                handle = None  # Windows now owns the memory.
+                return True
+            finally:
+                if opened:
+                    user.CloseClipboard()
+                if handle:
+                    kernel.GlobalFree(handle)
+                user.DestroyWindow(hwnd)
+        except Exception:
+            logger.exception("Clipboard write failed")
+            return False
+
+    def copy_path_to_clipboard(self, path_str: str) -> bool:
+        return self.copy_text_to_clipboard(path_str)
 
     def reveal_in_explorer(self, path_str: str) -> bool:
         """Reveal file or folder in Windows Explorer."""

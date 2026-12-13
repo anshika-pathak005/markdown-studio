@@ -14,7 +14,7 @@ import {
   Keyboard,
   Info,
 } from 'lucide-react';
-import { SettingsData } from '../types';
+import type { SettingsData } from '../types';
 import { PythonApi } from '../services/python-api';
 
 interface SettingsPageProps {

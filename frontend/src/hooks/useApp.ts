@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import {
+import type {
   AppView,
   Workspace,
   DocumentData,
@@ -90,6 +90,10 @@ export function useApp() {
     }));
   }, []);
 
+  const updateSavedDocument = useCallback((path:string, content:string, modified_at?:string, word_count?:number) => {
+    setState(s => s.document?.path === path ? {...s, document:{...s.document, content, modified_at:modified_at ?? s.document.modified_at, word_count:word_count ?? s.document.word_count, is_new:false}} : s);
+  }, []);
+
   const setCurrentFolder = useCallback((path: string | null, breadcrumbs: BreadcrumbItem[] = []) => {
     setState(s => ({
       ...s,
@@ -139,6 +143,7 @@ export function useApp() {
     setView,
     setWorkspace,
     setDocument,
+    updateSavedDocument,
     setCurrentFolder,
     updateSettings,
     setLoading,

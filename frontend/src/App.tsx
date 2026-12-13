@@ -1,3 +1,4 @@
+import { copyText } from './utils/clipboard';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { FilePlus, FolderPlus, Pencil, Trash2, Copy } from 'lucide-react';
 import { ContextMenu } from './components/common/ContextMenu';
@@ -26,6 +27,7 @@ export default function App() {
     setView,
     setWorkspace,
     setDocument,
+    updateSavedDocument,
     setCurrentFolder,
     updateSettings,
     initState,
@@ -200,19 +202,7 @@ export default function App() {
     try {
       const res = await PythonApi.saveFile(path, content);
       if (res.success) {
-        if (state.document && state.document.path === path) {
-          setDocument(
-            {
-              ...state.document,
-              content,
-              modified_at: res.modified_at || state.document.modified_at,
-              word_count: res.word_count || state.document.word_count,
-              is_new: false,
-            },
-            state.breadcrumbs,
-            state.sidebarItems
-          );
-        }
+        updateSavedDocument(path, content, res.modified_at, res.word_count);
         showToast('File saved successfully', 'success');
         return true;
       } else {
@@ -287,8 +277,7 @@ export default function App() {
 
   // Copy path
   const handleCopyPath = async (item: FileItem) => {
-    await PythonApi.copyPathToClipboard(item.path);
-    showToast('Path copied to clipboard', 'info');
+    try { await copyText(item.path); showToast('Path copied to clipboard', 'info'); } catch { showToast('Could not copy path', 'error'); }
   };
 
   // Reveal in explorer
@@ -470,9 +459,9 @@ export default function App() {
           {label:'New File',icon:<FilePlus size={15}/>,onClick:()=>{setCreationTarget(menu.item);setFileDialogOpen(true);}},
           {label:'New Folder',icon:<FolderPlus size={15}/>,onClick:()=>{setCreationTarget(menu.item);setFolderDialogOpen(true);}},
         ] : []),
-        {label:'Copy Name',icon:<Copy size={15}/>,onClick:async()=>{try{await navigator.clipboard.writeText(menu.item.name);showToast('Name copied','success');}catch{showToast('Could not copy name','error');}}},
+        {label:'Copy Name',icon:<Copy size={15}/>,onClick:async()=>{try{await copyText(menu.item.name);showToast('Name copied','success');}catch{showToast('Could not copy name','error');}}},
         {label:'Rename',icon:<Pencil size={15}/>,onClick:()=>setRenameTarget({path:menu.item.path,name:menu.item.name,isFile:!menu.item.is_directory})},
-        ...(!menu.item.is_directory ? [{label:'Copy Relative Path',icon:<Copy size={15}/>,onClick:async()=>{const root=state.workspace?.path;if(!root)return;const relative=menu.item.path.replace(/\\/g,'/').slice(root.replace(/\\/g,'/').replace(/\/$/,'').length+1);try{await navigator.clipboard.writeText(relative);showToast('Relative path copied','success');}catch{showToast('Could not copy relative path','error');}}}] : []),
+        ...(!menu.item.is_directory ? [{label:'Copy Relative Path',icon:<Copy size={15}/>,onClick:async()=>{const root=state.workspace?.path;if(!root)return;const relative=menu.item.path.replace(/\\/g,'/').slice(root.replace(/\\/g,'/').replace(/\/$/,'').length+1);try{await copyText(relative);showToast('Relative path copied','success');}catch{showToast('Could not copy relative path','error');}}}] : []),
         {label:'Delete',icon:<Trash2 size={15}/>,danger:true,divider:true,onClick:()=>setDeleteTarget({path:menu.item.path,name:menu.item.name,isFile:!menu.item.is_directory})}
       ]}/>}
       {/* Global Dialogs */}
