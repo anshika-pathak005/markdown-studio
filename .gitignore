@@ -41,4 +41,4 @@ node_modules/
 dist_frontend/
 
 *.md
-# !README.md
+!README.md
