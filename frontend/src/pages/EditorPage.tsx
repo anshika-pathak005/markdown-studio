@@ -32,6 +32,7 @@ import { useEditor } from '../hooks/useEditor';
 
 type LinkLocation = {path:string; top:number; left:number; anchor?:string};
 interface EditorPageProps {
+  standalone?: boolean;
   navigationReset: number;
   onHistoryOpen: (path:string)=>Promise<boolean>;
   document: DocumentData;
@@ -52,7 +53,7 @@ interface EditorPageProps {
 }
 
 export function EditorPage({
-  document,
+  document, standalone=false,
   navigationReset, onHistoryOpen,
   searchTarget,
   breadcrumbs,
@@ -78,6 +79,7 @@ export function EditorPage({
     toolbarActions,
   } = useEditor(document);
 
+  useEffect(()=>{if(standalone) void window.pywebview?.api?.set_dirty?.(isModified);},[standalone,isModified]);
   const [fontSize, setFontSize] = useState(() => { try { return Math.max(12,Math.min(28,Number(localStorage.getItem('studio.documentFont')) || settings.font_size || 14)); } catch { return settings.font_size || 14; } });
   const changeFont = (n:number) => { const size = Math.max(12,Math.min(28,n)); setFontSize(size); try { localStorage.setItem('studio.documentFont',String(size)); } catch {} };
   const [findOpen,setFindOpen] = useState(false);
@@ -88,12 +90,57 @@ export function EditorPage({
   const [count,setCount] = useState(0);
   const findRef = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
+  const [openRequest,setOpenRequest] = useState<{token:string;name:string}|null>(null);
+  const [switching,setSwitching] = useState(false);
+  const switchLock = useRef(false);
+  const saveLock = useRef(false);
+  const requestDialog = useRef<HTMLDialogElement>(null);
+  const latest = useRef({isModified,editContent,saving});
+  latest.current = {isModified,editContent,saving};
+  const finishRequest = async (request:{token:string;name:string}, action:'save'|'discard'|'cancel') => {
+    if(switchLock.current)return;
+    switchLock.current=true;setSwitching(true);
+    try {
+      const result = await window.pywebview?.api?.finish_open_request?.(request.token,action,latest.current.editContent);
+      if(!result?.success) { window.alert(result?.error || 'Could not open file. Current file retained.'); return; }
+      if(result.document) onLinkedDocument({document:result.document,breadcrumbs:[],sidebar_items:[]});
+    } catch(e) { window.alert(String(e)); }
+    finally {setOpenRequest(null);setSwitching(false);switchLock.current=false;}
+  };
+  const finishRef = useRef(finishRequest);
+  finishRef.current=finishRequest;
+  useEffect(()=>{
+    if(!standalone)return;
+    let active=true, polling=false;
+    const timer=window.setInterval(async()=>{
+      if(!active || polling || switchLock.current || saveLock.current || latest.current.saving || openRequest)return;
+      polling=true;
+      try {
+        const request=await window.pywebview?.api?.poll_open_request?.();
+        if(!active || !request)return;
+        if(request.error){window.alert(request.error);return;}
+        if(request.token && request.name){
+          const next={token:request.token,name:request.name};
+          // Always prompt if an edit or save started while the poll was in flight.
+          if(latest.current.isModified || saveLock.current || latest.current.saving)setOpenRequest(next);
+          else await finishRef.current(next,'discard');
+        }
+      } catch(e){console.error('Standalone open request:',e);}
+      finally{polling=false;}
+    },350);
+    return()=>{active=false;window.clearInterval(timer);};
+  },[standalone,openRequest]);
+  useEffect(()=>{
+    const dialog=requestDialog.current;
+    if(openRequest && dialog && !dialog.open)dialog.showModal();
+    else if(!openRequest && dialog?.open)dialog.close();
+  },[openRequest]);
   const [outlineOpen,setOutlineOpen]=useState(false);
   const taskLock=useRef(false);
   const saveTask=async(content:string)=>{
-    if(taskLock.current || saving || mode!=='preview')return;
-    taskLock.current=true;setSaving(true);
-    try{await onSaveFile(document.path,content);}finally{taskLock.current=false;setSaving(false);}
+    if(switchLock.current || openRequest || taskLock.current || saving || mode!=='preview')return;
+    taskLock.current=true;saveLock.current=true;setSaving(true);
+    try{await onSaveFile(document.path,content);}finally{taskLock.current=false;saveLock.current=false;setSaving(false);}
   };
   const [showExportMenu, setShowExportMenu] = useState(false);
 
@@ -226,12 +273,12 @@ export function EditorPage({
     catch(e){setLinkDialog({...linkDialog,error:String(e)});}finally{setCreating(false);}
   };
   const handleSave = async () => {
-    setSaving(true);
-    const success = await onSaveFile(document.path, editContent);
-    setSaving(false);
-    if (success) {
-      cancelEditing();
-    }
+    if(saveLock.current || switchLock.current || openRequest)return;
+    saveLock.current=true;setSaving(true);
+    try {
+      const success = await onSaveFile(document.path, editContent);
+      if(success)cancelEditing();
+    } finally {saveLock.current=false;setSaving(false);}
   };
 
   useKeyboardShortcuts({
@@ -274,20 +321,29 @@ export function EditorPage({
   };
 
   return (
-    <div className="studio-editor-page flex-1 flex h-full overflow-hidden bg-github-bg">
+    <div onKeyDownCapture={e=>{if(switchLock.current&&!openRequest){e.preventDefault();e.stopPropagation();}}} onBeforeInputCapture={e=>{if(switchLock.current)e.preventDefault();}} className="studio-editor-page flex-1 flex h-full overflow-hidden bg-github-bg">
+      <dialog ref={requestDialog} className="bg-github-card text-github-text border border-github-border rounded-lg p-5 w-[440px] max-w-[90vw] backdrop:bg-black/60" onCancel={e=>{e.preventDefault();if(openRequest&&!switching)void finishRequest(openRequest,'cancel');}}>
+        <h2 className="font-semibold mb-3">Unsaved changes</h2>
+        <p className="text-sm mb-5 break-words">Save changes in {document.name} before opening {openRequest?.name}?</p>
+        <div className="flex justify-end gap-3 text-sm">
+          <button disabled={switching||saving} onClick={()=>openRequest&&void finishRequest(openRequest,'cancel')}>Cancel</button>
+          <button disabled={switching||saving} onClick={()=>openRequest&&void finishRequest(openRequest,'discard')}>Don't Save</button>
+          <button disabled={switching||saving} className="bg-[#7C3AED] text-white rounded px-3 py-2" onClick={()=>openRequest&&void finishRequest(openRequest,'save')}>Save &amp; Open</button>
+        </div>
+      </dialog>
       <Dialog isOpen={!!linkDialog} onClose={()=>{if(!creating)setLinkDialog(null)}} title={linkDialog?.kind==='missing'?'File does not exist':linkDialog?.kind==='image'?linkDialog.name:linkDialog?.error==='Link outside workspace'?'Link outside workspace':'Link error'} maxWidth={linkDialog?.kind==='image'?'max-w-5xl':'max-w-md'}>
         {linkDialog?.kind==='missing' ? <div className="space-y-3 text-sm"><p>Would you like to create the linked file?</p><div>File Name</div><div className="bg-github-bg p-2 rounded">{linkDialog.name}</div><div>Target Location</div><div className="studio-selectable bg-github-bg p-2 rounded break-all">{linkDialog.path}</div><label className="flex gap-2"><input type="checkbox" checked={parents} onChange={e=>setParents(e.target.checked)}/>Create parent folders if they don't exist</label>{linkDialog.error && <p>{linkDialog.error}</p>}<div className="flex justify-end gap-3"><button disabled={creating} onClick={()=>setLinkDialog(null)}>Cancel</button><button disabled={creating} className="bg-[#7C3AED] rounded px-3 py-2" onClick={createLinked}>Create File</button></div></div> : linkDialog?.kind==='image' ? <><div className="overflow-auto max-h-[65vh] flex justify-center"><img src={linkDialog.url} style={zoom?{width:zoom+'%',maxWidth:'none',objectFit:'contain'}:{maxHeight:'65vh',maxWidth:'100%',objectFit:'contain'}}/></div><div className="flex justify-center gap-4 p-3"><button onClick={()=>setZoom(z=>Math.max(25,(z||100)-25))}>−</button><span>{zoom?zoom+'%':'Fit'}</span><button onClick={()=>setZoom(z=>Math.min(400,(z||100)+25))}>+</button><button onClick={()=>setZoom(0)}>Fit to Window</button></div></> : <div className="space-y-3 text-sm"><p>{linkDialog?.error}</p><button onClick={()=>setLinkDialog(null)}>OK</button></div>}
       </Dialog>
       {/* Main Document Content Area */}
       <div className="relative flex-1 flex flex-col h-full min-w-0 bg-github-bg">
-        <div className="studio-breadcrumb flex items-center"><div className="flex items-center gap-1 mr-2 select-none"><button title="Link Back (Alt+Left)" aria-label="Link Back" disabled={busy || mode!=='preview' || history.index<=0} className="studio-mode disabled:opacity-30" onClick={()=>void jumpHistory(-1)}><ArrowLeft size={15}/></button><button title="Link Forward (Alt+Right)" aria-label="Link Forward" disabled={busy || mode!=='preview' || history.index>=history.entries.length-1} className="studio-mode disabled:opacity-30" onClick={()=>void jumpHistory(1)}><ArrowRight size={15}/></button></div><Breadcrumb items={breadcrumbs} onNavigate={onNavigateBreadcrumb} onBack={onGoBack}/></div>
+        <div className="studio-breadcrumb flex items-center"><div className="flex items-center gap-1 mr-2 select-none"><button title="Link Back (Alt+Left)" aria-label="Link Back" disabled={busy || mode!=='preview' || history.index<=0} className="studio-mode disabled:opacity-30" onClick={()=>void jumpHistory(-1)}><ArrowLeft size={15}/></button><button title="Link Forward (Alt+Right)" aria-label="Link Forward" disabled={busy || mode!=='preview' || history.index>=history.entries.length-1} className="studio-mode disabled:opacity-30" onClick={()=>void jumpHistory(1)}><ArrowRight size={15}/></button></div>{standalone ? <span className="text-xs text-github-muted">Standalone file</span> : <Breadcrumb items={breadcrumbs} onNavigate={onNavigateBreadcrumb} onBack={onGoBack}/>}</div>
         <div className="studio-document-toolbar">
           <div className="studio-document-name"><FileText size={16}/><span>{document.name}</span><button onClick={onGoBack} title="Close file"><X size={14}/></button></div>
           <div className="flex items-center gap-2">
             <div className="flex items-center gap-1 border-r border-github-border pr-2"><button className="studio-mode" title="Decrease font size" onClick={()=>changeFont(fontSize-1)}>A−</button><button title="Reset font size" className="text-xs text-github-muted" onClick={()=>changeFont(settings.font_size || 14)}>{fontSize}px</button><button className="studio-mode" title="Increase font size" onClick={()=>changeFont(fontSize+1)}>A+</button></div>
             {mode !== 'editing' && <><button className={mode === 'preview' ? 'studio-mode active' : 'studio-mode'} onClick={() => switchTab('preview')}><Eye size={16}/> Preview</button><button className={mode === 'code' ? 'studio-mode active' : 'studio-mode'} onClick={() => switchTab('code')}><CodeIcon size={16}/> Code</button><button className="studio-mode" onClick={startEditing}><Edit3 size={16}/> Edit</button></>}
             {mode==='preview' && <button className={outlineOpen?"studio-mode active":"studio-mode"} aria-pressed={outlineOpen} title="Toggle document outline" onClick={()=>setOutlineOpen(v=>!v)}>Outline</button>}
-            <div className="relative"><button className="studio-mode" title="Export" onClick={() => setShowExportMenu(!showExportMenu)}><Download size={16}/></button>{showExportMenu && <div className="absolute right-0 top-full z-30 bg-github-card border border-github-border rounded p-2 w-36">{['html','pdf'].map(format => <button key={format} className="block p-2" onClick={() => {onExport(format); setShowExportMenu(false);}}>Export {format.toUpperCase()}</button>)}</div>}</div>
+            {!standalone && <div className="relative"><button className="studio-mode" title="Export" onClick={() => setShowExportMenu(!showExportMenu)}><Download size={16}/></button>{showExportMenu && <div className="absolute right-0 top-full z-30 bg-github-card border border-github-border rounded p-2 w-36">{['html','pdf'].map(format => <button key={format} className="block p-2" onClick={() => {onExport(format); setShowExportMenu(false);}}>Export {format.toUpperCase()}</button>)}</div>}</div>}
           </div>
         </div>
         {/* Toolbar when in Edit Mode */}
@@ -339,7 +395,7 @@ export function EditorPage({
         {mode === 'editing' && (
           <div className="px-6 py-3 border-t border-github-border flex items-center justify-end gap-2 bg-github-card">
             <button
-              onClick={cancelEditing}
+              onClick={()=>{if(!standalone || !isModified || window.confirm("Discard unsaved changes?"))cancelEditing();}}
               className="px-4 py-1.5 text-xs text-github-text hover:bg-github-secondary rounded-md border border-github-border transition-colors cursor-pointer"
             >
               Cancel

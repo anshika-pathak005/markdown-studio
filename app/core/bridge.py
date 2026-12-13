@@ -72,6 +72,16 @@ class ApiBridge:
     # Initial State & Configuration
     # ------------------------------------------------------------------
 
+    def windows_integration(self, action="status"):
+        from app.services.windows_integration import integration
+        if action in ("register", "remove"):
+            import sys
+            if sys.platform == "win32":
+                import ctypes
+                if ctypes.windll.user32.MessageBoxW(None, f"{action.title()} Markdown Studio Explorer integration for this Windows account?", "Markdown Studio", 0x34) != 6:
+                    return integration("status")
+        return integration(action)
+
     def get_initial_state(self) -> Dict[str, Any]:
         """Fetch bootstrap state for the frontend.
         

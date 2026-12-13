@@ -14,6 +14,10 @@ declare global {
     pywebview?: {
       api: {
         get_initial_state: () => Promise<any>;
+        windows_integration?: (action: 'status'|'register'|'remove'|'hide_console_on'|'hide_console_off') => Promise<{success:boolean;registered:boolean;present?:boolean;hideConsole?:boolean;error?:string}>;
+        poll_open_request?: () => Promise<{token?:string;name?:string;error?:string}|null>;
+        finish_open_request?: (token:string,action:string,content?:string) => Promise<{success:boolean;error?:string;document?:DocumentData}>;
+        set_dirty?: (dirty:boolean)=>Promise<void>;
         create_workspace: (name: string, location: string) => Promise<{ success: boolean; error?: string; workspace?: Workspace }>;
         open_workspace: (path: string) => Promise<{ success: boolean; error?: string; workspace?: Workspace }>;
         get_recent_workspaces: () => Promise<RecentWorkspace[]>;

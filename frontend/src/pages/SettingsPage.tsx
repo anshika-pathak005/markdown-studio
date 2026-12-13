@@ -1,6 +1,6 @@
 import { shortcuts } from '../config/shortcuts';
 import ThemedSelect from "../components/common/ThemedSelect";
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ArrowLeft,
   Save,
@@ -13,6 +13,7 @@ import {
   Sliders,
   Keyboard,
   Info,
+  Monitor,
 } from 'lucide-react';
 import type { SettingsData } from '../types';
 import { PythonApi } from '../services/python-api';
@@ -35,7 +36,16 @@ export function SettingsPage({
   const [formData, setFormData] = useState<SettingsData>({ ...settings });
   const [isSaved, setIsSaved] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState<'workspace' | 'editor' | 'general' | 'shortcuts'>('workspace');
+  const [activeTab, setActiveTab] = useState<'workspace' | 'editor' | 'general' | 'shortcuts' | 'windows'>('workspace');
+
+  const [integration,setIntegration]=useState<{success:boolean;registered:boolean;present?:boolean;hideConsole?:boolean;error?:string}>();
+  const [integrationBusy,setIntegrationBusy]=useState(false);
+  const runIntegration=async(action:'status'|'register'|'remove'|'hide_console_on'|'hide_console_off')=>{
+    setIntegrationBusy(true);
+    try {const api=window.pywebview?.api?.windows_integration; if(!api)throw Error('Windows integration unavailable');setIntegration(await api(action));}
+    catch(e){setIntegration({success:false,registered:false,error:String(e)});}finally{setIntegrationBusy(false);}
+  };
+  useEffect(()=>{if(activeTab==='windows')void runIntegration('status');},[activeTab]);
 
   const handleChange = (key: keyof SettingsData, value: any) => {
     setFormData((prev) => ({ ...prev, [key]: value }));
@@ -143,10 +153,43 @@ export function SettingsPage({
             <Keyboard size={15} className="text-github-editing" />
             <span>Keyboard Shortcuts</span>
           </button>
+          <button onClick={() => setActiveTab('windows')} className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-left transition-colors cursor-pointer ${activeTab === 'windows' ? 'bg-github-secondary text-github-text font-semibold border border-github-border' : 'text-github-secondaryText hover:text-github-text hover:bg-github-card'}`}>
+            <Monitor size={15} className="text-github-blue" />
+            <span>Windows Integration</span>
+          </button>
         </div>
 
         {/* Content Pane */}
-        <div className="flex-1 overflow-y-auto p-8 max-w-4xl">
+        <div className="flex-1 min-w-0 overflow-y-auto p-8 max-w-4xl">
+          {activeTab === 'windows' && (
+            <section className="space-y-6 min-w-0">
+              <div>
+                <h2 className="text-base font-bold text-github-text mb-1">Windows Integration</h2>
+                <p className="text-xs text-github-secondaryText">Manage how Markdown Studio opens files from Windows File Explorer.</p>
+              </div>
+              <div className="bg-github-card border border-github-border rounded-xl p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h3 className="text-sm font-semibold text-github-text">File Context Menu</h3>
+                  <span role="status" className="text-xs rounded-md border border-github-border bg-github-secondary px-2.5 py-1 text-github-text">{integrationBusy ? 'Checking…' : integration?.error ? 'Error' : integration?.registered ? 'Registered' : integration?.present ? 'Needs repair' : 'Not registered'}</span>
+                </div>
+                <p className="text-xs text-github-muted leading-relaxed">Right-click a .md or .markdown file and select Open with Markdown Studio. On Windows 11, check Show more options.</p>
+                {integration?.error && <p role="alert" className="text-xs text-github-dangerText break-words">{integration.error}</p>}
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" disabled={integrationBusy} className="bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold px-4 py-2 rounded-lg disabled:opacity-50" onClick={() => void runIntegration('register')}>{integration?.registered ? 'Repair registration' : 'Register'}</button>
+                  <button type="button" disabled={integrationBusy || (!integration?.present && !integration?.registered && !integration?.error)} className="bg-github-secondary hover:bg-github-hover border border-github-border text-github-text text-xs font-semibold px-4 py-2 rounded-lg disabled:opacity-50" onClick={() => void runIntegration('remove')}>Remove</button>
+                  <button type="button" disabled={integrationBusy} className="text-github-secondaryText hover:text-github-text text-xs px-3 py-2 disabled:opacity-50" onClick={() => void runIntegration('status')}>Refresh status</button>
+                </div>
+              </div>
+              <div className="bg-github-card border border-github-border rounded-xl p-6 flex items-center justify-between gap-4">
+                <div><h3 className="text-sm font-semibold text-github-text">Hide console window</h3><p className="text-xs text-github-muted mt-1">Hide the console on the next Explorer launch. Repair registration once after updating.</p></div>
+                <button type="button" role="switch" aria-label="Hide console window" aria-checked={integration?.hideConsole === true} disabled={integrationBusy || integration?.hideConsole === undefined} onClick={() => void runIntegration(integration?.hideConsole ? 'hide_console_off' : 'hide_console_on')} className={`relative shrink-0 w-10 h-6 rounded-full disabled:opacity-50 ${integration?.hideConsole ? 'bg-[#7C3AED]' : 'bg-github-border'}`}><span className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${integration?.hideConsole ? 'left-5' : 'left-1'}`} /></button>
+              </div>
+              <div className="flex items-start gap-3 bg-github-card border border-github-border rounded-xl p-4">
+                <Info size={16} className="text-github-blue shrink-0" />
+                <p className="text-xs text-github-muted leading-relaxed">Registration applies only to your Windows account. Your default application stays unchanged. Changes take effect immediately and do not require Save Settings.</p>
+              </div>
+            </section>
+          )}
           {/* TAB 1: WORKSPACE & STORAGE */}
           {activeTab === 'workspace' && (
             <div className="space-y-6">

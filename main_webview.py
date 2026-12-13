@@ -8,6 +8,23 @@ import os
 import time
 import ctypes
 from pathlib import Path
+# Only an explicitly marked Explorer launch may hide its own console.
+if sys.platform == 'win32' and len(sys.argv) == 3 and sys.argv[1] == '--explorer-launch':
+    sys.argv.pop(1)
+    try:
+        from app.services.windows_integration import hide_console_enabled
+        if hide_console_enabled():
+            kernel = ctypes.windll.kernel32
+            kernel.GetConsoleWindow.restype = ctypes.c_void_p
+            hwnd = kernel.GetConsoleWindow()
+            processes = (ctypes.c_ulong * 16)()
+            count = kernel.GetConsoleProcessList(processes, len(processes))
+            # Never hide a shared terminal (e.g. PowerShell or VS Code).
+            if hwnd and count == 1 and processes[0] == os.getpid():
+                ctypes.windll.user32.ShowWindow(ctypes.c_void_p(hwnd), 0)
+    except Exception:
+        pass
+
 import webview
 from app.core.bridge import ApiBridge
 
@@ -66,7 +83,25 @@ def main():
         sys.exit(1)
 
     # Initialize backend API bridge
-    api = ApiBridge()
+    if len(sys.argv) > 1:
+        try:
+            if len(sys.argv) != 2:
+                raise ValueError("Select one Markdown file")
+            from app.core.standalone import StandaloneBridge
+            from app.core.standalone import validate_file
+            from app.core.standalone_instance import StandaloneInstance
+            path = validate_file(sys.argv[1])
+            instance = StandaloneInstance() if sys.platform == 'win32' else None
+            if instance and not instance.primary:
+                instance.forward(path)
+                return
+            api = StandaloneBridge(path)
+            api._instance = instance
+        except Exception as exc:
+            ctypes.windll.user32.MessageBoxW(None, str(exc), "Markdown Studio", 0x10)
+            return
+    else:
+        api = ApiBridge()
 
     # Query monitor work area coordinates so it defaults to top-left (0, 0)
     init_x = 0
@@ -103,7 +138,15 @@ def main():
     )
 
     # Connect window handle to bridge for dialogs
-    api.set_window(window)
+    if len(sys.argv) > 1:
+        api._bridge.set_window(window)
+        def confirm_close():
+            if api._dirty:
+                return ctypes.windll.user32.MessageBoxW(None, "Discard unsaved changes?", "Markdown Studio", 0x34) == 6
+            return True
+        window.events.closing += confirm_close
+    else:
+        api.set_window(window)
 
     # Snap to full maximized bounds on shown
     window.events.shown += lambda: snap_to_maximized(window)

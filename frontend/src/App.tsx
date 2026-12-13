@@ -35,6 +35,7 @@ export default function App() {
     dismissToast,
   } = useApp();
 
+  const [standalone,setStandalone] = useState(false);
   const [recentWorkspaces, setRecentWorkspaces] = useState<RecentWorkspace[]>([]);
   const [recentFiles, setRecentFiles] = useState<RecentFile[]>([]);
   const [folderItems, setFolderItems] = useState<FileItem[]>([]);
@@ -61,6 +62,7 @@ export default function App() {
       try {
         const init = await PythonApi.getInitialState();
         initState(init);
+        if(init.standalone && init.document){setStandalone(true);setDocument(init.document, [], []);return;}
         if (init.default_workspace_base) {
           setDefaultWorkspaceBase(init.default_workspace_base);
         }
@@ -78,7 +80,7 @@ export default function App() {
       }
     }
     loadInit();
-  }, [initState]);
+  }, [initState,setDocument]);
 
   const [anchorTarget,setAnchorTarget] = useState('');
   const [navigationReset,setNavigationReset] = useState(0);
@@ -312,11 +314,11 @@ export default function App() {
       />
 
       <div className="studio-shell">
-        <WorkspaceRail workspace={state.workspace} view={state.view} activePath={state.document?.path || state.currentFolderPath || state.workspace?.path}
+        {!standalone && <WorkspaceRail workspace={state.workspace} view={state.view} activePath={state.document?.path || state.currentFolderPath || state.workspace?.path}
           onHome={handleBackToProjects} onWorkspace={() => { if (state.workspace) loadFolder(state.workspace.path); }}
           onItemMenu={(item,x,y)=>setMenu({item,x,y})} onRenameItem={item=>setRenameTarget({path:item.path,name:item.name,isFile:!item.is_directory})} onDeleteItem={item=>setDeleteTarget({path:item.path,name:item.name,isFile:!item.is_directory})} onNewFile={() => {setCreationTarget(null);setFileDialogOpen(true);}} onNewFolder={() => {setCreationTarget(null);setFolderDialogOpen(true);}} treeRevision={folderItems}
           onSearch={() => setSearchDialogOpen(true)} onSettings={() => setView('settings')}
-          onFolder={loadFolder} onFile={handleOpenFile} />
+          onFolder={loadFolder} onFile={handleOpenFile} />}
       <main className="studio-content">
       {/* Dynamic Views */}
       {state.view === 'welcome' && (
@@ -384,6 +386,8 @@ export default function App() {
 
       {state.view === 'editor' && state.document && (
         <EditorPage
+          key={standalone ? state.document.path : "workspace-editor"}
+          standalone={standalone}
           navigationReset={navigationReset}
           onHistoryOpen={path=>handleOpenFile(path,true)}
           anchorTarget={anchorTarget}
@@ -403,6 +407,7 @@ export default function App() {
             }
           }}
           onGoBack={() => {
+            if(standalone){void PythonApi.closeWindow();return;}
             if (state.breadcrumbs.length > 1) {
               loadFolder(state.breadcrumbs[state.breadcrumbs.length - 2].path);
             } else {
