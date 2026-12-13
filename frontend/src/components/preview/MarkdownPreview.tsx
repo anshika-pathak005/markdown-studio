@@ -1,6 +1,11 @@
 import React, { useState, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
+import 'katex/dist/katex.min.css';
+import mermaid from 'mermaid';
+import './MarkdownEnhancements.css';
 import Prism from 'prismjs';
 import 'prismjs/components/prism-javascript';
 import 'prismjs/components/prism-typescript';
@@ -11,6 +16,19 @@ import 'prismjs/components/prism-bash';
 import 'prismjs/components/prism-sql';
 import 'prismjs/components/prism-css';
 import 'prismjs/components/prism-markup';
+import 'prismjs/components/prism-c';
+import 'prismjs/components/prism-cpp';
+import 'prismjs/components/prism-csharp';
+import 'prismjs/components/prism-yaml';
+import 'prismjs/components/prism-powershell';
+import 'prismjs/components/prism-markdown';
+import 'prismjs/components/prism-jsx';
+import 'prismjs/components/prism-tsx';
+import 'prismjs/components/prism-toml';
+import 'prismjs/components/prism-ini';
+import 'prismjs/components/prism-docker';
+import 'prismjs/components/prism-batch';
+import 'prismjs/components/prism-properties';
 import { Check, Copy } from 'lucide-react';
 
 interface MarkdownPreviewProps {
@@ -32,51 +50,36 @@ const langMap: Record<string, string> = {
   html: 'markup',
   xml: 'markup',
   svg: 'markup',
-  md: 'markdown',
+  md: 'markdown', ps1: 'powershell', yml: 'yaml', 'c++': 'cpp', 'c#': 'csharp', cs: 'csharp', dockerfile: 'docker', bat: 'batch',
 };
 
-// Single clean Pre block with a floating copy button at the top-right corner
-function PreBlock({ children, ...props }: any) {
-  const [copied, setCopied] = useState(false);
-  const preRef = useRef<HTMLPreElement>(null);
-
-  const handleCopy = () => {
-    if (preRef.current) {
-      const text = preRef.current.innerText || '';
-      navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
-
-  return (
-    <div className="relative group my-4">
-      {/* Floating Copy Button in top-right corner */}
-      <button
-        onClick={handleCopy}
-        className="absolute top-2.5 right-2.5 z-10 px-2 py-1 rounded bg-github-secondary/90 hover:bg-github-border text-github-secondaryText hover:text-github-text border border-github-border text-[11px] opacity-0 group-hover:opacity-100 transition-all flex items-center gap-1 cursor-pointer shadow-md select-none"
-        data-tooltip="Copy code"
-        aria-label="Copy code"
-      >
-        {copied ? (
-          <>
-            <Check size={12} className="text-[#d4d4d4]" />
-            <span className="text-[#d4d4d4] font-medium">Copied!</span>
-          </>
-        ) : (
-          <>
-            <Copy size={12} />
-            <span>Copy</span>
-          </>
-        )}
-      </button>
-
-      {/* Normal single code box without extra header or nested box layers */}
-      <pre ref={preRef} className="!m-0" {...props}>
-        {children}
-      </pre>
-    </div>
-  );
+const languageNames: Record<string,string> = {javascript:'JavaScript',typescript:'TypeScript',java:'Java',python:'Python',markup:'HTML / XML',json:'JSON',sql:'SQL',css:'CSS',bash:'Bash',powershell:'PowerShell',cpp:'C++',csharp:'C#',c:'C',yaml:'YAML',jsx:'JSX',tsx:'TSX',mermaid:'Mermaid'};
+mermaid.initialize({startOnLoad:false, securityLevel:'strict', theme:'dark', flowchart:{htmlLabels:false}});
+let diagramId = 0;
+function Diagram({source}:{source:string}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [error,setError] = useState(false);
+  React.useEffect(()=>{let live=true; setError(false); if(ref.current) ref.current.textContent='';
+    mermaid.render(`studio-diagram-${++diagramId}`,source).then(({svg})=>{if(live && ref.current) ref.current.innerHTML=svg;}).catch(()=>{if(live)setError(true);});
+    return ()=>{live=false};},[source]);
+  return <><div ref={ref} className="studio-diagram"/>{error && <p>Diagram could not be rendered. See source below.</p>}</>;
+}
+function PreBlock({children,node,...props}:any) {
+  const [copied,setCopied]=useState(false);
+  const [failed,setFailed]=useState(false);
+  const [numbers,setNumbers]=useState(()=>{try{return localStorage.getItem('studio.codeNumbers')==='true'}catch{return false}});
+  const timer=useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  React.useEffect(()=>()=>clearTimeout(timer.current),[]);
+  const child=React.Children.toArray(children).find(React.isValidElement) as React.ReactElement<any> | undefined;
+  const source=String(child?.props.children ?? '').replace(/\n$/,'');
+  const label=/language-([^\s]+)/.exec(child?.props.className || '')?.[1]?.toLowerCase() || '';
+  const lang=langMap[label] || label;
+  const copy=async()=>{try{await navigator.clipboard.writeText(source);setCopied(true);setFailed(false);}catch{setFailed(true);setCopied(false);}clearTimeout(timer.current);timer.current=setTimeout(()=>{setCopied(false);setFailed(false)},2000)};
+  return <div className="studio-code-block" {...props}>
+    <div className="studio-code-header"><span>{languageNames[lang] || label || 'Plain text'}</span><div><button type="button" aria-pressed={numbers} onClick={()=>{setNumbers(!numbers);try{localStorage.setItem('studio.codeNumbers',String(!numbers))}catch{}}}>Line numbers</button><button type="button" onClick={copy}>{copied?<Check size={13}/>:<Copy size={13}/>} {copied?'Copied!':failed?'Copy failed':'Copy code'}</button></div></div>
+    {lang==='mermaid' && <Diagram source={source}/>}
+    <div className="studio-code-scroll"><pre className="studio-code-pre">{numbers && <span className="studio-code-gutter" aria-hidden="true">{source.split('\n').map((_,i)=><span key={i}>{i+1}</span>)}</span>}{children}</pre></div>
+  </div>;
 }
 
 function LocalImage({src, alt, onLink, onImage}: any) {
@@ -106,9 +109,9 @@ export function MarkdownPreview({ content, containerRef, fontSize, onLink, onIma
         .studio-link-preview [id] { scroll-margin-top: 16px; }
       `}</style>
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkMath]}
         urlTransform={(url)=>url}
-        rehypePlugins={[() => (tree:any) => {
+        rehypePlugins={[rehypeKatex, () => (tree:any) => {
           // Convert only empty, explicitly allowed HTML anchors. Inline HTML
           // arrives as separate opening and closing raw nodes.
           const walk = (n: any) => {
@@ -141,17 +144,27 @@ export function MarkdownPreview({ content, containerRef, fontSize, onLink, onIma
         }]}
         components={{
           pre: PreBlock,
+          table: ({node,...props}:any)=><div className="studio-table-scroll"><table {...props}/></div>,
+          blockquote: ({node,children,...props}:any)=>{
+            const first=node?.children?.find((n:any)=>n.type==='element');
+            const marker=first?.children?.[0]?.value?.match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:\n|$)/);
+            if(!marker)return <blockquote {...props}>{children}</blockquote>;
+            const kind=marker[1].toLowerCase();
+            const items=React.Children.toArray(children); const i=items.findIndex(React.isValidElement);
+            if(i>=0){const el=items[i] as React.ReactElement<any>;const parts=React.Children.toArray(el.props.children);if(typeof parts[0]==='string')parts[0]=parts[0].replace(/^\[!\w+\]\n?/,'');items[i]=React.cloneElement(el,{},...parts);}
+            return <blockquote {...props} className={`studio-alert studio-alert-${kind}`}><strong>{kind[0].toUpperCase()+kind.slice(1)}</strong>{items}</blockquote>;
+          },
           h1: heading('h1'), h2: heading('h2'), h3: heading('h3'), h4: heading('h4'), h5: heading('h5'), h6: heading('h6'),
           a: ({node,href,children,...props}:any) => <a {...props} href={href} onClick={e=>{e.preventDefault(); if(href && !window.getSelection()?.toString()) onLink?.(href);}}>{children}</a>,
           img: ({node,...props}:any) => <LocalImage {...props} onLink={onLink} onImage={onImage}/>,
           code({ node, inline, className, children, ...props }: any) {
-            const match = /language-(\w+)/.exec(className || '');
+            const match = /language-([^\s]+)/.exec(className || '');
             const language = match ? match[1].toLowerCase() : '';
             const codeString = String(children).replace(/\n$/, '');
 
             const prismLang = langMap[language] || language;
 
-            if (!inline && prismLang && Prism.languages[prismLang]) {
+            if (!inline && prismLang && Prism.languages[prismLang] && !className?.includes("math-")) {
               try {
                 const highlighted = Prism.highlight(
                   codeString,

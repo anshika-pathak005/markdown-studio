@@ -1,0 +1,142 @@
+.markdown-body .studio-code-block {
+  margin: 1em 0;
+  border: 1px solid #333;
+  border-radius: 7px;
+  overflow: hidden;
+  background: #1e1e1e;
+}
+.studio-code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  background: #252525;
+  color: #ccc;
+  font-size: 12px;
+}
+.studio-code-header div {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.studio-code-header button {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  padding: 4px;
+  user-select: none;
+}
+.studio-code-header button[aria-pressed="true"] {
+  color: #a78bfa;
+}
+.studio-code-scroll,
+.studio-table-scroll,
+.studio-diagram {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.markdown-body .studio-code-pre {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: #1e1e1e;
+  overflow: visible;
+  width: max-content;
+  min-width: 100%;
+  padding: 14px;
+  font:
+    0.87em/1.6 Consolas,
+    monospace;
+}
+.markdown-body .studio-code-pre code {
+  font: inherit;
+  color: #d4d4d4;
+  white-space: pre;
+}
+.markdown-body .studio-code-gutter,
+.markdown-body .studio-code-gutter * {
+  display: block;
+  text-align: right;
+  color: #858585;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+.studio-code-gutter {
+  pointer-events: none;
+}
+.studio-code-pre .token.comment {
+  color: #6a9955;
+}
+.studio-code-pre .token.keyword {
+  color: #569cd6;
+}
+.studio-code-pre .token.class-name {
+  color: #4ec9b0;
+}
+.studio-code-pre .token.function {
+  color: #dcdcaa;
+}
+.studio-code-pre .token.string {
+  color: #ce9178;
+}
+.studio-code-pre .token.number {
+  color: #b5cea8;
+}
+.studio-code-pre .token.variable {
+  color: #9cdcfe;
+}
+.markdown-body :not(pre) > code:not(.studio-code-pre code) {
+  background: #252525;
+  color: #e6e6e6;
+  border: 1px solid #333;
+  border-radius: 4px;
+  padding: 0.1em 0.3em;
+}
+.markdown-body .studio-table-scroll table {
+  margin-bottom: 0;
+}
+.studio-table-scroll {
+  margin: 1em 0;
+}
+.markdown-body .studio-table-scroll tr:nth-child(even) {
+  background: #181818;
+}
+.markdown-body .studio-alert {
+  background: transparent;
+  border-left: 3px solid var(--alert);
+  padding: 8px 14px;
+}
+.studio-alert > strong {
+  color: var(--alert);
+}
+.studio-alert-note {
+  --alert: #58a6ff;
+}
+.studio-alert-tip {
+  --alert: #3fb950;
+}
+.studio-alert-important {
+  --alert: #a78bfa;
+}
+.studio-alert-warning {
+  --alert: #d29922;
+}
+.studio-alert-caution {
+  --alert: #f85149;
+}
+.studio-diagram {
+  padding: 12px;
+}
+.studio-diagram svg {
+  max-width: 100%;
+  height: auto;
+}
+.markdown-body .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 6px 0;
+}
