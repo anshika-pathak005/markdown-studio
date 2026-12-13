@@ -1,3 +1,4 @@
+import { saveMedia } from '../utils/media';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import React, { useState, useEffect, useRef } from 'react';
 import {
@@ -301,6 +302,7 @@ export function EditorPage({
               content={document.content}
               onLink={followLink}
               onImage={loadImage}
+              onSaveImage={src=>saveMedia(document.path,src)}
               fontSize={fontSize}
               containerRef={previewContainerRef}
               onTaskChange={saveTask}
@@ -327,6 +329,7 @@ export function EditorPage({
               settings={{...settings,font_size:fontSize}}
               textareaRef={textareaRef}
               readOnly={false}
+              onPasteImage={blob=>saveMedia(document.path,blob)}
             />
           )}
 

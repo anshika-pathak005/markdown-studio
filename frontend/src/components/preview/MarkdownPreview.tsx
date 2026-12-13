@@ -1,3 +1,4 @@
+import { RichImage, isImageLink, svgImage } from './RichImage';
 import { copyText } from '../../utils/clipboard';
 import React, { useState, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
@@ -39,6 +40,7 @@ interface MarkdownPreviewProps {
   taskBusy?: boolean;
   onLink?: (href: string) => void;
   onImage?: (src: string) => Promise<string | undefined>;
+  onSaveImage?: (src:string)=>Promise<string>;
   fontSize?: number;
   containerRef?: React.RefObject<HTMLDivElement | null>;
 }
@@ -68,7 +70,7 @@ function Diagram({source}:{source:string}) {
     return ()=>{live=false};},[source]);
   return <><div ref={ref} className="studio-diagram"/>{error && <p>Diagram could not be rendered. See source below.</p>}</>;
 }
-function PreBlock({children,node,...props}:any) {
+function PreBlock({children,node,onSaveImage,...props}:any) {
   const [wrap,setWrap]=useState(false);
   const [copied,setCopied]=useState(false);
   const [failed,setFailed]=useState(false);
@@ -82,6 +84,7 @@ function PreBlock({children,node,...props}:any) {
   const copy=async()=>{try{await copyText(source);setCopied(true);setFailed(false);}catch{setFailed(true);setCopied(false);}clearTimeout(timer.current);timer.current=setTimeout(()=>{setCopied(false);setFailed(false)},2000)};
   return <div className="studio-code-block" {...props}>
     <div className="studio-code-header"><span>{languageNames[lang] || label || 'Plain text'}</span><div><button type="button" aria-pressed={wrap} onClick={()=>setWrap(v=>!v)}>Word wrap</button><button type="button" disabled={wrap} title={wrap?"Line numbers hidden while wrapping":undefined} aria-pressed={numbers && !wrap} onClick={()=>{setNumbers(!numbers);try{localStorage.setItem('studio.codeNumbers',String(!numbers))}catch{}}}>Line numbers</button><button type="button" onClick={copy}>{copied?<Check size={13}/>:<Copy size={13}/>} {copied?'Copied!':failed?'Copy failed':'Copy code'}</button></div></div>
+    {label==='svg' && <RichImage src={svgImage(source)} alt="SVG preview" onSave={onSaveImage}/>}
     {lang==='mermaid' && <Diagram source={source}/>}
     <div className={`studio-code-scroll${wrap?" studio-code-wrap":""}`}><pre className="studio-code-pre">{numbers && !wrap && <span className="studio-code-gutter" aria-hidden="true">{source.split('\n').map((_,i)=><span key={i}>{i+1}</span>)}</span>}{children}</pre></div>
   </div>;
@@ -93,13 +96,7 @@ function CopyTable({source,...props}:any) {
   React.useEffect(()=>()=>clearTimeout(timer.current),[]);
   return <div className="studio-table-container"><div className="studio-table-actions"><button type="button" onClick={async()=>{try{await copyText(source);setStatus('Copied!')}catch{setStatus('Copy failed')}clearTimeout(timer.current);timer.current=setTimeout(()=>setStatus('Copy table'),2000)}}><Copy size={13}/> {status}</button></div><div className="studio-table-scroll"><table {...props}/></div></div>;
 }
-function LocalImage({src, alt, onLink, onImage}: any) {
-  const [url, setUrl] = useState<string>();
-  React.useEffect(() => { let live = true; setUrl(undefined); if(src) onImage?.(src).then((v:string|undefined)=>{if(live)setUrl(v)}); return ()=>{live=false}; }, [src,onImage]);
-  return <img src={url} alt={alt} style={{cursor:'zoom-in'}} onClick={()=>onLink?.(src)} />;
-}
-
-export function MarkdownPreview({ content, containerRef, fontSize, onLink, onImage, onTaskChange, taskBusy }: MarkdownPreviewProps) {
+export function MarkdownPreview({ content, containerRef, fontSize, onLink, onImage, onTaskChange, taskBusy, onSaveImage }: MarkdownPreviewProps) {
   const ids = new Map<string, number>();
   const heading = (Tag: any) => ({node, children, ...props}: any) => {
     const plain = (n:any):string => n?.value || (n?.children || []).map(plain).join('');
@@ -145,6 +142,10 @@ export function MarkdownPreview({ content, containerRef, fontSize, onLink, onIma
               const c = n.children[i];
               if (c.type === 'raw') {
                 const value = c.value.trim();
+                if (/^<svg[\s>]/i.test(value)) {
+                  const image = svgImage(value);
+                  if(image){result.push({type:'element',tagName:'img',properties:{src:image,alt:'SVG preview'},children:[]});continue;}
+                }
                 const complete = /^<a\s+id=["']([\w-]+)["']\s*>\s*<\/a>$/i.exec(value);
                 const opening = /^<a\s+id=["']([\w-]+)["']\s*>$/i.exec(value);
                 const next = n.children[i + 1];
@@ -164,7 +165,7 @@ export function MarkdownPreview({ content, containerRef, fontSize, onLink, onIma
           walk(tree);
         }]}
         components={{
-          pre: PreBlock,
+          pre: (props:any)=><PreBlock {...props} onSaveImage={onSaveImage}/>,
           table: ({node,...props}:any)=><CopyTable source={content.split('\n').slice((node?.position?.start?.line || 1)-1,node?.position?.end?.line).join('\n')} {...props}/>,
           input: ({node,...props}:any)=><input {...props}/>,
           li: ({node,children,...props}:any)=>{
@@ -189,8 +190,8 @@ export function MarkdownPreview({ content, containerRef, fontSize, onLink, onIma
             return <blockquote {...props} className={`studio-alert studio-alert-${kind}`}><strong>{kind[0].toUpperCase()+kind.slice(1)}</strong>{items}</blockquote>;
           },
           h1: heading('h1'), h2: heading('h2'), h3: heading('h3'), h4: heading('h4'), h5: heading('h5'), h6: heading('h6'),
-          a: ({node,href,children,...props}:any) => <a {...props} href={href} onClick={e=>{e.preventDefault(); if(href && !window.getSelection()?.toString()) onLink?.(href);}}>{children}</a>,
-          img: ({node,...props}:any) => <LocalImage {...props} onLink={onLink} onImage={onImage}/>,
+          a: ({node,href,children,...props}:any) => isImageLink(href || "") ? <RichImage src={href} alt={typeof children==='string'?children:undefined} onImage={onImage} onSave={onSaveImage}/> : <a {...props} href={href} onClick={e=>{e.preventDefault(); if(href && !window.getSelection()?.toString()) onLink?.(href);}}>{children}</a>,
+          img: ({node,...props}:any) => <RichImage {...props} onImage={onImage} onSave={onSaveImage}/>,
           code({ node, inline, className, children, ...props }: any) {
             const match = /language-([^\s]+)/.exec(className || '');
             const language = match ? match[1].toLowerCase() : '';

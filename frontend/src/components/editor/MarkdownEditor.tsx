@@ -8,6 +8,7 @@ interface MarkdownEditorProps {
   settings: SettingsData;
   textareaRef?: React.RefObject<HTMLTextAreaElement | null>;
   readOnly?: boolean;
+  onPasteImage?: (blob:Blob)=>Promise<string>;
 }
 
 export function MarkdownEditor({
@@ -16,6 +17,7 @@ export function MarkdownEditor({
   settings,
   textareaRef,
   readOnly = false,
+  onPasteImage,
 }: MarkdownEditorProps) {
   const localTextareaRef = useRef<HTMLTextAreaElement>(null);
   const activeTextareaRef = textareaRef || localTextareaRef;
@@ -93,6 +95,11 @@ export function MarkdownEditor({
         onChange={(e) => onChange(e.target.value)}
         onPaste={e=>{
           if(readOnly)return;
+          const image=Array.from(e.clipboardData.items).find(item=>item.kind==='file' && item.type.startsWith('image/'))?.getAsFile();
+          if(image && onPasteImage){
+            e.preventDefault();const ta=e.currentTarget;const start=ta.selectionStart;const end=ta.selectionEnd;const original=ta.value;
+            void onPasteImage(image).then(link=>{if(!ta.isConnected || ta.value!==original){window.alert('Image saved, but document changed. Paste again to insert.');return;}onChange(original.slice(0,start)+link+original.slice(end));requestAnimationFrame(()=>ta.setSelectionRange(start+link.length,start+link.length));}).catch(err=>window.alert(String(err)));return;
+          }
           const original=e.clipboardData.getData('text/plain');
           const clean=cleanClipboard(original);
           if(clean===original)return;

@@ -56,6 +56,7 @@ declare global {
         rename_item: (path: string, newName: string, isFile: boolean) => Promise<{ success: boolean; error?: string; new_path?: string }>;
         delete_item: (path: string, isFile: boolean) => Promise<{ success: boolean; error?: string }>;
         duplicate_file: (path: string) => Promise<{ success: boolean; error?: string; new_path?: string }>;
+        save_media: (source: string, data: string) => Promise<{success:boolean;path?:string;error?:string}>;
         copy_text_to_clipboard: (text: string) => Promise<boolean>;
         copy_path_to_clipboard: (path: string) => Promise<boolean>;
         reveal_in_explorer: (path: string) => Promise<boolean>;

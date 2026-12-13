@@ -345,7 +345,7 @@ class ApiBridge:
             suffix = dest.suffix.lower()
             if suffix in (".md", ".markdown"):
                 return {"kind": "file" if dest.is_file() else "missing", "path": str(dest), "name": dest.name, "anchor": unquote(anchor)}
-            if suffix in (".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".ico") and dest.is_file():
+            if suffix in (".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".ico", ".svg", ".avif") and dest.is_file():
                 if dest.stat().st_size > 30 * 1024 * 1024:
                     raise ValueError("Image exceeds 30 MB")
                 mime = mimetypes.guess_type(str(dest))[0] or "image/png"
@@ -353,6 +353,47 @@ class ApiBridge:
             raise ValueError("Unsupported or missing linked file")
         except Exception as e:
             return {"kind": "error", "error": str(e)}
+
+    def save_media(self, source, data):
+        """Save image bytes in the active workspace; never fetch arbitrary URLs."""
+        import base64
+        import re
+        import uuid
+        import os
+        try:
+            match = re.fullmatch(r"data:image/(png|jpeg|gif|webp|bmp|svg\+xml|avif);base64,([A-Za-z0-9+/=]+)", data)
+            if not match or len(data) > 42 * 1024 * 1024:
+                raise ValueError("Unsupported image or image too large")
+            kind, payload = match.groups()
+            raw = base64.b64decode(payload, validate=True)
+            if not raw or len(raw) > 30 * 1024 * 1024:
+                raise ValueError("Invalid image size")
+            if kind == "svg+xml":
+                import xml.etree.ElementTree as ET
+                if b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper():
+                    raise ValueError("Unsafe SVG declaration")
+                svg = ET.fromstring(raw)
+                if svg.tag != "{http://www.w3.org/2000/svg}svg":
+                    raise ValueError("Invalid SVG")
+                for el in svg.iter():
+                    if el.tag.split("}")[-1].lower() in {"script", "foreignobject", "iframe", "object", "embed", "style", "animate", "set", "animatetransform", "animatemotion"}:
+                        raise ValueError("Active SVG content cannot be saved")
+                    for key, value in el.attrib.items():
+                        name = key.split("}")[-1].lower()
+                        if name.startswith("on") or name == "style" or (name == "href" and not value.startswith("#")) or re.search(r"url\(\s*[^#]", value, re.I):
+                            raise ValueError("Unsafe SVG attribute")
+            root = self._workspace_service.current_workspace.path.resolve()
+            origin = self._link_path(source, Path(source).name)
+            ext = {"jpeg":"jpg", "svg+xml":"svg"}.get(kind, kind)
+            dest = (root / "assets" / "images" / (uuid.uuid4().hex + "." + ext)).resolve()
+            if not dest.is_relative_to(root):
+                raise PermissionError("Image outside workspace")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            with dest.open("xb") as f:
+                f.write(raw)
+            return {"success": True, "path": os.path.relpath(dest, origin.parent).replace(os.sep, "/")}
+        except Exception as e:
+            return {"success": False, "error": str(e)}
 
     def create_linked_file(self, source, target, parents):
         try:
