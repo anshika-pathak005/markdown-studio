@@ -54,6 +54,84 @@ The application is designed to provide a clean and distraction-free
 experience while supporting advanced Markdown features required for
 technical documentation and personal knowledge management.
 
+### Homepage & Project Management
+
+The homepage provides a centralized dashboard for managing
+Markdown workspaces. Users can open existing directories,
+create new project folders, and access registered projects
+directly from the dashboard.
+
+![Markdown Studio Homepage](docs/screenshots/homepage.png)
+
+### Workspace Explorer
+
+A VS Code-inspired file explorer provides a structured view of
+files and nested folders within the active workspace.
+
+Users can create, organize, rename, move, and navigate Markdown
+documents without leaving the application.
+
+![Workspace Explorer](docs/screenshots/workspace-explorer.png)
+
+### Workspace Creation
+
+Users can create a new workspace by specifying a folder name
+and selecting a parent directory.
+
+The newly created directory is automatically registered as
+a project and becomes accessible from the homepage.
+
+![Workspace Creation](docs/screenshots/create-workspace.png)
+
+### Markdown Editor
+
+The dedicated editing interface provides a Markdown source editor
+with an integrated formatting toolbar, line numbers, adjustable
+font size, and document editing controls.
+
+Users can write and modify Markdown content while maintaining
+full control over the original source.
+
+![Markdown Editor](docs/screenshots/markdown-editor.png)
+
+### Advanced Rendering — Mermaid Diagrams
+
+Markdown Studio supports Mermaid diagram rendering directly
+within Markdown documents.
+
+Users can visualize flowcharts, workflows, system architectures,
+and other supported diagrams without using external tools.
+
+![Mermaid Diagram Preview](docs/screenshots/mermaid-preview.png)
+
+### Advanced Rendering — SVG Graphics
+
+SVG graphics can be rendered directly within Markdown documents,
+including SVG code blocks.
+
+The preview provides syntax highlighting, image copying,
+link copying, and options for saving graphics to the workspace.
+
+![SVG Rendering](docs/screenshots/svg-preview.png)
+
+### Workspace Search
+
+The integrated search interface allows users to search across
+the active workspace using four categories:
+
+- All
+- Files
+- Folders
+- Content
+
+Search results provide direct navigation to matching documents
+and locations, making it easier to explore large collections
+of Markdown files.
+
+![Workspace Search](docs/screenshots/workspace-search.png)
+
+---
+
 ## Features
 
 ### Workspace Management
